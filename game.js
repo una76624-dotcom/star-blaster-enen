@@ -266,68 +266,105 @@ SPRITE_KEYS.forEach(key => {
   MONSTER_SPRITES[key] = img;
 });
 
-// -------------------- 3.5 純 YouTube 原曲直連播放引擎（100% 播恩恩清單真實原曲，絕不用合成電子音！） --------------------
+// -------------------- 3.5 100% 無廣告高音質原唱音樂引擎（HTML5 Audio 直連官方音源，絕無廣告、絕無影片視窗擋畫面！） --------------------
 const EnergyMusicPlayer = {
+  audio: null,
   isPlaying: false,
   userPaused: false,
+  isDucked: false,
   currentStageNum: 1,
   currentTrack: CAMPAIGN_STAGES[0].music,
+  refreshedCache: {},
 
-  // 組合標準官方 YouTube 內嵌原曲網址（autoplay + playsinline + loop，支援 iPad／手機／電腦！）
-  buildEmbedUrl(videoId) {
-    return `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=1&playsinline=1&loop=1&playlist=${videoId}&rel=0&modestbranding=1`;
+  ensureAudio() {
+    if (!this.audio) {
+      this.audio = document.getElementById("bgmAudio") || new Audio();
+      this.audio.loop = true;
+      this.audio.volume = 0.62;
+      this.audio.addEventListener("error", () => this.tryRefreshUrl());
+    }
+    return this.audio;
   },
 
-  // 切換並直接播放指定大關階段（1～10）的 YouTube 原曲（10 首完全不重複！）
+  // 若官方音訊網址過期或失效，自動即時查詢最新無廣告原唱直連網址
+  async tryRefreshUrl() {
+    const tr = this.currentTrack;
+    if (!tr || !tr.itunesQuery || this.refreshedCache[tr.title]) return;
+    this.refreshedCache[tr.title] = true;
+    try {
+      const q = encodeURIComponent(tr.itunesQuery);
+      const c = tr.itunesCountry || "TW";
+      const r = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=1&country=${c}`);
+      const d = await r.json();
+      const fresh = d.results && d.results[0] && d.results[0].previewUrl;
+      if (fresh && this.audio && !this.userPaused) {
+        tr.audioUrl = fresh;
+        this.audio.src = fresh;
+        this.audio.play().catch(() => {});
+      }
+    } catch {}
+  },
+
+  // 切換並直接播放指定大關階段（1～10）的無廣告原唱歌曲（10 首完全不重複！）
   playStageTrack(stageNum, forcePlay = false) {
     const idx = Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1));
     const nextTrack = CAMPAIGN_STAGES[idx].music;
-    const isChanged = this.currentStageNum !== stageNum || this.currentTrack.videoId !== nextTrack.videoId;
+    const isChanged = this.currentStageNum !== stageNum || this.currentTrack.audioUrl !== nextTrack.audioUrl;
     this.currentStageNum = stageNum;
     this.currentTrack = nextTrack;
 
     if (forcePlay) this.userPaused = false;
     this.updateUI();
-
     if (this.userPaused) return;
 
-    const dock = document.getElementById("ytMiniDock");
-    const iframe = document.getElementById("ytDirectIframe");
-    if (dock) dock.classList.remove("hidden");
-    if (iframe && (isChanged || !this.isPlaying || !iframe.src.includes(nextTrack.videoId))) {
-      iframe.src = this.buildEmbedUrl(nextTrack.videoId);
+    const a = this.ensureAudio();
+    a.volume = this.isDucked ? 0.14 : 0.62;
+    if (isChanged || !a.src || a.src !== nextTrack.audioUrl) {
+      a.src = nextTrack.audioUrl;
     }
-    this.isPlaying = true;
-    this.updateUI();
+    const p = a.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        this.isPlaying = true;
+        this.updateUI();
+      }).catch(() => {
+        this.isPlaying = false;
+        this.updateUI();
+      });
+    } else {
+      this.isPlaying = true;
+      this.updateUI();
+    }
   },
 
-  // 手動切換到下一首恩恩原曲（1～10 循環試聽）
+  // 手動切換到下一首恩恩原唱（1～10 循環試聽，0 廣告秒換！）
   nextTrack() {
     const nextStage = (this.currentStageNum % CAMPAIGN_STAGES.length) + 1;
     this.playStageTrack(nextStage, true);
   },
 
-  // 答題階段預留（純 iframe 模式保持原曲順播不中斷，避免 iPad 重載需重按！）
-  setDucking() {},
+  // 答題時自動調低背景歌聲（14% 音量），讓語音唸題超清楚！答完立刻恢復原音量！
+  setDucking(ducked) {
+    this.isDucked = !!ducked;
+    if (this.audio) {
+      this.audio.volume = this.isDucked ? 0.14 : 0.62;
+    }
+  },
 
-  // 播放目前階段的 YouTube 原曲
   play() {
     this.userPaused = false;
     this.playStageTrack(this.currentStageNum, true);
   },
 
-  // 暫停並清空原曲播放
   pause() {
     this.userPaused = true;
     this.isPlaying = false;
-    const iframe = document.getElementById("ytDirectIframe");
-    const dock = document.getElementById("ytMiniDock");
-    if (iframe) iframe.src = "";
-    if (dock) dock.classList.add("hidden");
+    if (this.audio) {
+      this.audio.pause();
+    }
     this.updateUI();
   },
 
-  // 單一按鈕切換播放／暫停
   toggle() {
     if (this.isPlaying) this.pause();
     else this.play();
@@ -338,8 +375,7 @@ const EnergyMusicPlayer = {
     const shortTitle = title.length > 9 ? title.slice(0, 9) + "…" : title;
     const btnLobby = document.getElementById("btnLobbyMusic");
     const btnHud = document.getElementById("btnMusicBox");
-    const dockTitle = document.getElementById("ytMiniTitle");
-    if (dockTitle) dockTitle.textContent = `🎵 ${this.currentStageNum}/10・${title}`;
+    const btnPauseMusic = document.getElementById("btnPauseMusic");
     if (btnLobby) {
       btnLobby.classList.toggle("playing", this.isPlaying);
       btnLobby.innerHTML = this.isPlaying ? toZhuyinHTML("⏸️ 停音樂") : toZhuyinHTML("🎵 放音樂");
@@ -348,10 +384,11 @@ const EnergyMusicPlayer = {
       btnHud.classList.toggle("playing", this.isPlaying);
       btnHud.textContent = this.isPlaying ? `⏸️ ${shortTitle}` : `🎵 ${shortTitle}`;
     }
+    if (btnPauseMusic) {
+      btnPauseMusic.textContent = this.isPlaying ? `⏸️ ${shortTitle}` : `🎵 ${shortTitle}`;
+    }
   }
 };
-
-window.onYouTubeIframeAPIReady = function () {};
 
 // -------------------- 3.8 每日 10 分鐘護眼定時鎖定引擎（防重新整理偷玩！） --------------------
 const TIMER_KEY = "star_blaster_enen_timer_v1";
@@ -2327,7 +2364,8 @@ function computeSmartAimAngle(hero, moveX, moveY) {
 
   // 如果是電腦滑鼠操作且沒有拖曳搖桿或按觸控開火：保留滑鼠方向，並對準心附近的怪物微幅吸附超好打！
   if (!isTouchDevice && !joyState.active && !touchFiring) {
-    const rawAng = Math.atan2(mouse.y + camera.y - hero.y, mouse.x + camera.x - hero.x);
+    const sc = getArenaViewScale();
+    const rawAng = Math.atan2(mouse.y / sc + camera.y - hero.y, mouse.x / sc + camera.x - hero.x);
     let assistTarget = null;
     let bestDiff = 0.28; // 約 ±16 度內的怪物自動微調瞄準
     for (const e of enemies) {
@@ -2920,12 +2958,22 @@ function updateParticlesOnly(dt) {
   }
 }
 
+// 智慧鏡頭縮放：手機窄螢幕自動拉遠視野（讓戰場多看 40% 空間，閃怪吃補給超清楚！）
+function getArenaViewScale() {
+  if (canvas.width < 520) return 0.72;
+  if (canvas.width < 760) return 0.84;
+  return 1.0;
+}
+
 function updateCamera(dt) {
   if (!player) return;
-  const targetCamX = Math.max(0, Math.min(WORLD_W - canvas.width, player.x - canvas.width / 2));
-  const targetCamY = Math.max(0, Math.min(WORLD_H - canvas.height, player.y - canvas.height / 2));
-  camera.x = canvas.width >= WORLD_W ? (WORLD_W - canvas.width) / 2 : camera.x + (targetCamX - camera.x) * Math.min(1, dt * 8);
-  camera.y = canvas.height >= WORLD_H ? (WORLD_H - canvas.height) / 2 : camera.y + (targetCamY - camera.y) * Math.min(1, dt * 8);
+  const sc = getArenaViewScale();
+  const viewW = canvas.width / sc;
+  const viewH = canvas.height / sc;
+  const targetCamX = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW / 2));
+  const targetCamY = Math.max(0, Math.min(WORLD_H - viewH, player.y - viewH / 2));
+  camera.x = viewW >= WORLD_W ? (WORLD_W - viewW) / 2 : camera.x + (targetCamX - camera.x) * Math.min(1, dt * 8);
+  camera.y = viewH >= WORLD_H ? (WORLD_H - viewH) / 2 : camera.y + (targetCamY - camera.y) * Math.min(1, dt * 8);
 }
 
 function endSoloGame(isGrandVictory = false) {
@@ -3980,6 +4028,8 @@ function renderGame() {
   ctx.save();
   const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
   const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
+  const viewSc = getArenaViewScale();
+  ctx.scale(viewSc, viewSc);
   ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
 
   // 2.5D 立體景深地板（棋盤微光磚面＋中央聚光燈＋周圍景深暗角，徹底告別平面色塊！）
@@ -4612,6 +4662,9 @@ document.getElementById("btnOpenShopInGame").addEventListener("click", () => ope
 document.getElementById("btnPauseShop").addEventListener("click", () => openShop("playing"));
 document.getElementById("btnOverShop").addEventListener("click", () => openShop("gameover"));
 document.getElementById("btnCloseShop").addEventListener("click", closeShop);
+document.getElementById("btnShopHome").addEventListener("click", () => { SoundFX.pop(); backToLobby(); });
+document.getElementById("btnShopTopHome").addEventListener("click", () => { SoundFX.pop(); backToLobby(); });
+document.getElementById("btnHudHome").addEventListener("click", () => { SoundFX.pop(); backToLobby(); });
 
 // 打開雙人連線配對視窗（免開電腦伺服器，直接點對點連線！）
 function openMultiplayerModal(prefillCode = "") {
@@ -4756,17 +4809,29 @@ window.addEventListener("keydown", e => {
   }
 });
 
-// 迷你 YouTube 原曲播放器控制鈕（切換下一首原曲、收折影片畫面同時音樂續播！）
-document.getElementById("btnNextYtTrack").addEventListener("click", () => {
-  SoundFX.pop();
-  EnergyMusicPlayer.nextTrack();
-});
-document.getElementById("btnToggleYtDock").addEventListener("click", () => {
-  const dock = document.getElementById("ytMiniDock");
-  if (!dock) return;
-  dock.classList.toggle("collapsed");
-  document.getElementById("btnToggleYtDock").textContent = dock.classList.contains("collapsed") ? "➕" : "➖";
-});
+// 暫停選單內的音樂開關／換歌／音效按鈕（讓手機頂部超乾淨，進暫停即可隨手調！）
+const btnPauseMusic = document.getElementById("btnPauseMusic");
+if (btnPauseMusic) {
+  btnPauseMusic.addEventListener("click", () => {
+    SoundFX.init();
+    EnergyMusicPlayer.toggle();
+  });
+}
+const btnPauseNextTrack = document.getElementById("btnPauseNextTrack");
+if (btnPauseNextTrack) {
+  btnPauseNextTrack.addEventListener("click", () => {
+    SoundFX.pop();
+    EnergyMusicPlayer.nextTrack();
+  });
+}
+const btnPauseSound = document.getElementById("btnPauseSound");
+if (btnPauseSound) {
+  btnPauseSound.addEventListener("click", () => {
+    SoundFX.enabled = !SoundFX.enabled;
+    document.getElementById("btnSound").textContent = SoundFX.enabled ? "🔊" : "🔇";
+    btnPauseSound.textContent = SoundFX.enabled ? "🔊 音效" : "🔇 靜音";
+  });
+}
 
 document.getElementById("btnAdd10Min").addEventListener("click", () => {
   PlayTimer.addBonusMinutes(10);

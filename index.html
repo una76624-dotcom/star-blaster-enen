@@ -78,6 +78,7 @@
       <button id="btnMusicBox" class="action-pill-btn music-pill-btn" title="播放或暫停恩恩專屬歌單">🎵 星期五晚上</button>
       <button id="btnSound" class="icon-btn" title="開關音效">🔊</button>
       <button id="btnOpenShopInGame" class="action-pill-btn shop-mini-btn" data-zy="🔑 換裝備">🔑 換裝備</button>
+      <button id="btnHudHome" class="icon-btn" title="回首頁">🏠</button>
       <button id="btnPause" class="icon-btn" title="暫停遊戲">⏸️</button>
     </div>
   </div>
@@ -218,7 +219,7 @@
           <h2 class="shop-title">⚔️ 雙人即時搶鑰匙大賽</h2>
           <p class="shop-desc">免開電腦伺服器！兩台手機或兩個 iPad 打開同一個網址，輸入 4 碼房號立刻同場對戰！</p>
         </div>
-        <button id="btnCloseMp" class="icon-btn" title="返回大廳">✖️</button>
+        <button id="btnCloseMp" class="quiz-home-btn" data-zy="🏠 回首頁" title="回首頁">🏠 回首頁</button>
       </div>
 
       <!-- 連線狀態提示 -->
@@ -273,8 +274,9 @@
         <div>
           <h2 class="shop-title" data-zy="🔑 裝備店">🔑 裝備店</h2>
         </div>
-        <div class="shop-wallet">
+        <div class="shop-wallet" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
           <strong class="wallet-num"><span id="shopLevel" class="lv-color">Lv.1</span> ｜ 🔑 <span id="shopKeys">0</span></strong>
+          <button id="btnShopTopHome" class="quiz-home-btn" data-zy="🏠 回首頁">🏠 回首頁</button>
         </div>
       </div>
 
@@ -289,19 +291,27 @@
 
       <div class="shop-footer">
         <div class="shop-rule-hint" data-zy="🔑 打怪拿鑰匙換戰袍！">🔑 打怪拿鑰匙換戰袍！</div>
-        <button id="btnCloseShop" class="btn-primary" data-zy="✅ 返回">✅ 返回</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnShopHome" class="btn-outline" data-zy="🏠 回首頁">🏠 回首頁</button>
+          <button id="btnCloseShop" class="btn-primary" data-zy="✅ 返回">✅ 返回</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 4. 暫停選單面板 ==================== -->
+  <!-- ==================== 4. 暫停選單面板（手機把音樂／換歌／音效收在這裡，讓戰鬥畫面超大超乾淨！） ==================== -->
   <div id="pauseOverlay" class="overlay hidden">
     <div class="modal-card small-card">
       <h2 class="modal-title" data-zy="⏸️ 暫停">⏸️ 暫停</h2>
       <div class="vertical-actions">
         <button id="btnResume" class="btn-primary" data-zy="▶️ 繼續玩">▶️ 繼續玩</button>
         <button id="btnPauseShop" class="btn-secondary" data-zy="🔑 換裝備">🔑 換裝備</button>
-        <button id="btnBackLobby" class="btn-outline" data-zy="🏠 回大廳">🏠 回大廳</button>
+        <div class="pause-audio-row">
+          <button id="btnPauseMusic" class="btn-music" style="flex:1;">🎵 音樂：開</button>
+          <button id="btnPauseNextTrack" class="btn-outline" style="padding:10px 12px;">⏭️ 換歌</button>
+          <button id="btnPauseSound" class="btn-outline" style="padding:10px 12px;">🔊 音效</button>
+        </div>
+        <button id="btnBackLobby" class="btn-outline" data-zy="🏠 回首頁">🏠 回首頁</button>
       </div>
     </div>
   </div>
@@ -331,7 +341,7 @@
       <div class="vertical-actions">
         <button id="btnRestart" class="btn-primary" data-zy="🔄 再玩一場">🔄 再玩一場</button>
         <button id="btnOverShop" class="btn-secondary" data-zy="🔑 換裝備">🔑 換裝備</button>
-        <button id="btnOverLobby" class="btn-outline" data-zy="🏠 回大廳">🏠 回大廳</button>
+        <button id="btnOverLobby" class="btn-outline" data-zy="🏠 回首頁">🏠 回首頁</button>
       </div>
     </div>
   </div>
@@ -424,7 +434,7 @@
           <h2 class="shop-title">🔒 家長控制台</h2>
           <p class="shop-desc">管理每日遊戲時間、題庫進度與家長密碼</p>
         </div>
-        <button id="btnCloseParent" class="icon-btn" title="關閉">✖️</button>
+        <button id="btnCloseParent" class="quiz-home-btn" title="回首頁">🏠 回首頁</button>
       </div>
 
       <!-- 首次設定／輸入密碼區（超大觸控數字鍵盤，iPad／手機／電腦都能輕鬆按！） -->
@@ -486,33 +496,11 @@
     </div>
   </div>
 
-  <!-- 純 YouTube 原曲迷你播放器（100% 播放恩恩清單真實原曲，支援 iPad／手機直接點播與收起續播！） -->
-  <div id="ytMiniDock" class="yt-mini-dock hidden">
-    <div class="yt-mini-header">
-      <span id="ytMiniTitle" class="yt-mini-title">🎵 星期五晚上</span>
-      <div class="yt-mini-btns">
-        <button id="btnNextYtTrack" class="yt-mini-ctrl" title="切換下一首恩恩原曲">⏭️ 換歌</button>
-        <button id="btnToggleYtDock" class="yt-mini-ctrl" title="收起／展開影片畫面（音樂繼續播）">➖</button>
-      </div>
-    </div>
-    <div id="ytMiniBody" class="yt-mini-body">
-      <iframe
-        id="ytDirectIframe"
-        width="210"
-        height="118"
-        src=""
-        title="恩恩專屬原曲播放器"
-        frameborder="0"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        referrerpolicy="strict-origin-when-cross-origin"
-        allowfullscreen
-      ></iframe>
-    </div>
-  </div>
+  <!-- 純原生 HTML5 無廣告高音質原唱音樂播放器（零廣告、零影片視窗擋畫面、手機／iPad 一點即播！） -->
+  <audio id="bgmAudio" loop playsinline preload="none"></audio>
 
-  <!-- 載入 PeerJS 免伺服器點對點雙人連線、YouTube 官方 API、50 把武器庫、恩恩 50 題題庫與遊戲核心 -->
+  <!-- 載入 PeerJS 免伺服器點對點雙人連線、50 把武器庫、恩恩 50 題題庫與遊戲核心 -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="https://www.youtube.com/iframe_api"></script>
   <script src="zhuyin.js"></script>
   <script src="weapons.js"></script>
   <script src="quiz-bank.js"></script>
