@@ -1,0 +1,24 @@
+{
+  "name": "星際特攻隊 EX：Poppy 醜萌武器大冒險",
+  "short_name": "星際特攻隊EX",
+  "description": "50 關武器進化、戰袍配件自由換裝、Poppy 醜萌玩具怪與 10 首熱血歌單！",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161b2e",
+  "theme_color": "#161b2e",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
