@@ -2958,10 +2958,11 @@ function updateParticlesOnly(dt) {
   }
 }
 
-// 智慧鏡頭縮放：手機窄螢幕自動拉遠視野（讓戰場多看 40% 空間，閃怪吃補給超清楚！）
+// 智慧鏡頭縮放：不論手機「直拿」或「橫拿」，窄邊小於 520px 都自動拉遠視野（多看 40% 戰場空間！）
 function getArenaViewScale() {
-  if (canvas.width < 520) return 0.72;
-  if (canvas.width < 760) return 0.84;
+  const shortSide = Math.min(canvas.width, canvas.height);
+  if (shortSide < 520) return 0.72;
+  if (shortSide < 760) return 0.84;
   return 1.0;
 }
 
