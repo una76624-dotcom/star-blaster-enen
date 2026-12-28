@@ -472,18 +472,27 @@
     </div>
   </div>
 
-  <!-- 精緻迷你音樂盒（滿足 iPad／Safari 與 YouTube 原曲可見播放規範，並支援切換內建電玩編曲！） -->
+  <!-- 純 YouTube 原曲迷你播放器（100% 播放恩恩清單真實原曲，支援 iPad／手機直接點播與收起續播！） -->
   <div id="ytMiniDock" class="yt-mini-dock hidden">
     <div class="yt-mini-header">
       <span id="ytMiniTitle" class="yt-mini-title">🎵 星期五晚上</span>
       <div class="yt-mini-btns">
-        <button id="btnSwitchAudioMode" class="yt-mini-ctrl" title="切換 YouTube 原曲／內建電玩配樂">🎹 換配樂</button>
-        <button id="btnToggleYtDock" class="yt-mini-ctrl" title="縮小／展開音樂盒">➖</button>
+        <button id="btnNextYtTrack" class="yt-mini-ctrl" title="切換下一首恩恩原曲">⏭️ 換歌</button>
+        <button id="btnToggleYtDock" class="yt-mini-ctrl" title="收起／展開影片畫面（音樂繼續播）">➖</button>
       </div>
     </div>
     <div id="ytMiniBody" class="yt-mini-body">
-      <div id="ytFridayPlayer"></div>
-      <div id="ytFallbackNote" class="yt-fallback-note hidden">🎹 內建熱血電玩音樂播放中！</div>
+      <iframe
+        id="ytDirectIframe"
+        width="210"
+        height="118"
+        src=""
+        title="恩恩專屬原曲播放器"
+        frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allowfullscreen
+      ></iframe>
     </div>
   </div>
 

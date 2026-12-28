@@ -175,308 +175,77 @@ const SoundFX = {
   hurt() { this.playTone(180, 90, 0.18, "sawtooth", 0.12); }
 };
 
-// -------------------- 3.4 內建 10 首熱血電玩編曲引擎（零延遲、離線／iPad／手機 100% 必出聲保底！） --------------------
-const ArcadeBGM = {
-  timerId: null,
-  step: 0,
-  stageNum: 1,
-  active: false,
-  mutedForYoutube: false,
-  ducked: false,
+// -------------------- 3.4 預載 12 隻高還原 Poppy Playtime 與原創醜萌怪物透明精靈圖 --------------------
+const MONSTER_SPRITES = {};
+const SPRITE_KEYS = [
+  "huggy", "kissy", "mommy", "prototype",
+  "catnap", "yarnaby", "pianosaurus", "doey",
+  "jelly_octo", "burger_mon", "cactus_mon", "toaster_bot"
+];
+SPRITE_KEYS.forEach(key => {
+  const img = new Image();
+  img.src = `sprites/${key}.png`;
+  MONSTER_SPRITES[key] = img;
+});
 
-  // 10 首截然不同的動感電玩旋律（每 5 關自動換一首不重複！）
-  tracks: [
-    { bpm: 126, lead: [523,659,784,659, 880,784,659,587, 523,659,784,1046, 880,784,659,0], bass: [131,131,196,196, 175,175,196,196] },
-    { bpm: 132, lead: [659,659,784,659, 880,0,784,659, 587,659,784,880, 988,880,784,0], bass: [165,165,196,196, 147,147,196,165] },
-    { bpm: 122, lead: [587,740,880,988, 880,740,659,587, 740,880,1175,988, 880,740,587,0], bass: [147,147,220,220, 196,196,220,147] },
-    { bpm: 118, lead: [523,587,659,784, 880,784,659,523, 659,784,880,1046, 784,659,587,0], bass: [131,196,175,196, 131,196,147,196] },
-    { bpm: 128, lead: [659,784,988,880, 784,659,587,659, 784,988,1175,988, 880,784,659,0], bass: [165,247,196,247, 147,220,196,247] },
-    { bpm: 136, lead: [440,523,659,880, 784,659,523,659, 880,988,1046,880, 784,659,523,0], bass: [110,110,165,165, 131,131,196,165] },
-    { bpm: 124, lead: [523,659,784,880, 784,659,523,587, 659,784,1046,880, 784,659,523,0], bass: [131,165,196,165, 175,196,131,196] },
-    { bpm: 140, lead: [784,784,880,784, 659,784,988,0, 880,880,988,880, 784,659,587,0], bass: [196,196,165,165, 175,175,147,196] },
-    { bpm: 130, lead: [587,659,880,988, 1175,988,880,740, 659,880,988,1175, 1318,1175,880,0], bass: [147,220,196,220, 165,220,147,220] },
-    { bpm: 138, lead: [523,784,1046,880, 988,784,659,784, 880,1046,1318,1046, 988,880,784,0], bass: [131,196,175,220, 196,247,131,196] }
-  ],
-
-  start(stageNum) {
-    this.stageNum = Math.max(1, Math.min(10, stageNum || 1));
-    this.active = true;
-    SoundFX.init();
-    if (this.timerId) clearInterval(this.timerId);
-    const tr = this.tracks[this.stageNum - 1];
-    const stepMs = Math.round((60 / tr.bpm / 2) * 1000);
-    this.timerId = setInterval(() => this.playStep(), stepMs);
-  },
-
-  stop() {
-    this.active = false;
-    if (this.timerId) {
-      clearInterval(this.timerId);
-      this.timerId = null;
-    }
-  },
-
-  playStep() {
-    if (!this.active || this.mutedForYoutube || !SoundFX.enabled) return;
-    if (!SoundFX.ctx || SoundFX.ctx.state !== "running") return;
-
-    const tr = this.tracks[this.stageNum - 1];
-    const idx = this.step % tr.lead.length;
-    const volScale = this.ducked ? 0.28 : 1.0;
-    const now = SoundFX.ctx.currentTime;
-
-    // 1. 輕快旋律音
-    const note = tr.lead[idx];
-    if (note > 0) {
-      const osc = SoundFX.ctx.createOscillator();
-      const gain = SoundFX.ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(note, now);
-      gain.gain.setValueAtTime(0.065 * volScale, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-      osc.connect(gain);
-      gain.connect(SoundFX.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.20);
-    }
-
-    // 2. 低音貝斯律動（每 2 拍一下）
-    if (idx % 2 === 0) {
-      const bassNote = tr.bass[(idx / 2) % tr.bass.length];
-      const bOsc = SoundFX.ctx.createOscillator();
-      const bGain = SoundFX.ctx.createGain();
-      bOsc.type = "sine";
-      bOsc.frequency.setValueAtTime(bassNote, now);
-      bGain.gain.setValueAtTime(0.08 * volScale, now);
-      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      bOsc.connect(bGain);
-      bGain.connect(SoundFX.ctx.destination);
-      bOsc.start(now);
-      bOsc.stop(now + 0.25);
-    }
-
-    // 3. 活潑小鼓點（每 4 拍重音）
-    if (idx % 4 === 0) {
-      const kOsc = SoundFX.ctx.createOscillator();
-      const kGain = SoundFX.ctx.createGain();
-      kOsc.type = "sine";
-      kOsc.frequency.setValueAtTime(140, now);
-      kOsc.frequency.exponentialRampToValueAtTime(42, now + 0.08);
-      kGain.gain.setValueAtTime(0.09 * volScale, now);
-      kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      kOsc.connect(kGain);
-      kGain.connect(SoundFX.ctx.destination);
-      kOsc.start(now);
-      kOsc.stop(now + 0.095);
-    }
-
-    this.step++;
-  }
-};
-
-// -------------------- 3.5 雙層必出聲音樂引擎（YouTube 迷你原曲盒 ＋ 10 首內建電玩配樂無縫備援！） --------------------
+// -------------------- 3.5 純 YouTube 原曲直連播放引擎（100% 播恩恩清單真實原曲，絕不用合成電子音！） --------------------
 const EnergyMusicPlayer = {
-  ytPlayer: null,
-  ready: false,
   isPlaying: false,
-  ytActuallyPlaying: false,
-  pendingPlay: false,
   userPaused: false,
-  preferSynthOnly: false,
   currentStageNum: 1,
   currentTrack: CAMPAIGN_STAGES[0].music,
-  triedBackup: false,
-  triedFallback: false,
-  ducked: false,
 
-  // 取得目前應播放的影片 ID
-  getActiveVideoId() {
-    if (this.triedFallback) return FALLBACK_TRACK.videoId;
-    if (this.triedBackup && this.currentTrack.backupId) return this.currentTrack.backupId;
-    return this.currentTrack.videoId;
+  // 組合標準官方 YouTube 內嵌原曲網址（autoplay + playsinline + loop，支援 iPad／手機／電腦！）
+  buildEmbedUrl(videoId) {
+    return `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=1&playsinline=1&loop=1&playlist=${videoId}&rel=0&modestbranding=1`;
   },
 
-  // 初始化真正可見的 210x118 迷你 YouTube 原曲播放器（符合 YouTube 與 iPad Safari 播音規範！）
-  initPlayer() {
-    if (this.ytPlayer || !window.YT || !window.YT.Player) return;
-    const vid = this.getActiveVideoId();
-    this.ytPlayer = new window.YT.Player("ytFridayPlayer", {
-      height: "118",
-      width: "210",
-      videoId: vid,
-      playerVars: {
-        autoplay: 0,
-        controls: 1,    // 保留官方播放鈕，若 iPad 擋自動播放只要輕點小畫面立刻出聲！
-        loop: 1,
-        playlist: vid,
-        playsinline: 1, // 讓 iPhone / iPad 背景播歌絕不跳全螢幕
-        modestbranding: 1,
-        rel: 0
-      },
-      events: {
-        onReady: () => {
-          this.ready = true;
-          this.ytPlayer.setVolume(this.ducked ? 20 : 80);
-          if (this.pendingPlay && !this.preferSynthOnly) {
-            this.pendingPlay = false;
-            this.tryPlayYoutube();
-          }
-        },
-        onStateChange: e => {
-          if (e.data === 1) {
-            // YouTube 原曲真正出聲了！立刻讓內建電玩音靜音讓位，不打架！
-            this.ytActuallyPlaying = true;
-            this.isPlaying = true;
-            ArcadeBGM.mutedForYoutube = true;
-            const note = document.getElementById("ytFallbackNote");
-            if (note) note.classList.add("hidden");
-            this.updateUI();
-          } else if (e.data === 2) {
-            this.ytActuallyPlaying = false;
-            if (!this.userPaused && this.isPlaying) {
-              ArcadeBGM.mutedForYoutube = false;
-            }
-            this.updateUI();
-          } else if (e.data === 0 && this.ytPlayer) {
-            this.ytPlayer.playVideo();
-          }
-        },
-        onError: () => {
-          // 若該首影片遇到網路或嵌入限制，自動切換備用版；全部受限則由內建電玩配樂持續無縫播放！
-          if (!this.triedBackup && this.currentTrack.backupId && this.currentTrack.backupId !== this.currentTrack.videoId) {
-            this.triedBackup = true;
-            if (this.ready && this.ytPlayer) this.ytPlayer.loadVideoById(this.currentTrack.backupId);
-          } else if (!this.triedFallback) {
-            this.triedFallback = true;
-            if (this.ready && this.ytPlayer) this.ytPlayer.loadVideoById(FALLBACK_TRACK.videoId);
-          } else {
-            this.ytActuallyPlaying = false;
-            ArcadeBGM.mutedForYoutube = false;
-            const note = document.getElementById("ytFallbackNote");
-            if (note) note.classList.remove("hidden");
-            this.updateUI();
-          }
-        }
-      }
-    });
-  },
-
-  tryPlayYoutube() {
-    if (this.preferSynthOnly) return;
-    const dock = document.getElementById("ytMiniDock");
-    if (dock) dock.classList.remove("hidden");
-    if (!this.ytPlayer) this.initPlayer();
-    if (this.ready && this.ytPlayer && typeof this.ytPlayer.playVideo === "function") {
-      try {
-        this.ytPlayer.unMute();
-        this.ytPlayer.setVolume(this.ducked ? 20 : 80);
-        this.ytPlayer.playVideo();
-      } catch {}
-    } else {
-      this.pendingPlay = true;
-    }
-  },
-
-  // 切換至指定大關階段（1～10）的專屬歌曲（10 首完全不重複！）
+  // 切換並直接播放指定大關階段（1～10）的 YouTube 原曲（10 首完全不重複！）
   playStageTrack(stageNum, forcePlay = false) {
     const idx = Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1));
     const nextTrack = CAMPAIGN_STAGES[idx].music;
     const isChanged = this.currentStageNum !== stageNum || this.currentTrack.videoId !== nextTrack.videoId;
     this.currentStageNum = stageNum;
     this.currentTrack = nextTrack;
-    this.triedBackup = false;
-    this.triedFallback = false;
 
     if (forcePlay) this.userPaused = false;
     this.updateUI();
 
     if (this.userPaused) return;
 
-    this.isPlaying = true;
-    // 立刻啟動該階段對應的內建電玩 BGM（0ms 必出聲！YouTube 一載好就自動接棒原曲）
-    ArcadeBGM.mutedForYoutube = false;
-    ArcadeBGM.start(stageNum);
-
-    if (!this.preferSynthOnly) {
-      const dock = document.getElementById("ytMiniDock");
-      if (dock) dock.classList.remove("hidden");
-      if (!this.ytPlayer) {
-        this.pendingPlay = true;
-        this.initPlayer();
-      } else if (this.ready && typeof this.ytPlayer.loadVideoById === "function") {
-        if (isChanged || !this.ytActuallyPlaying) {
-          this.ytPlayer.unMute();
-          this.ytPlayer.setVolume(this.ducked ? 20 : 80);
-          this.ytPlayer.loadVideoById(nextTrack.videoId);
-        }
-      } else {
-        this.pendingPlay = true;
-      }
+    const dock = document.getElementById("ytMiniDock");
+    const iframe = document.getElementById("ytDirectIframe");
+    if (dock) dock.classList.remove("hidden");
+    if (iframe && (isChanged || !this.isPlaying || !iframe.src.includes(nextTrack.videoId))) {
+      iframe.src = this.buildEmbedUrl(nextTrack.videoId);
     }
+    this.isPlaying = true;
     this.updateUI();
   },
 
-  // 答題思考時把背景音量調輕，回到戰鬥自動恢復正常音量
-  setDucking(isDucked) {
-    this.ducked = isDucked;
-    ArcadeBGM.ducked = isDucked;
-    if (this.ready && this.ytPlayer && typeof this.ytPlayer.setVolume === "function") {
-      this.ytPlayer.setVolume(isDucked ? 20 : 80);
-    }
+  // 手動切換到下一首恩恩原曲（1～10 循環試聽）
+  nextTrack() {
+    const nextStage = (this.currentStageNum % CAMPAIGN_STAGES.length) + 1;
+    this.playStageTrack(nextStage, true);
   },
 
-  // 播放目前階段歌曲（一按馬上保證有聲音！）
+  // 答題階段預留（純 iframe 模式保持原曲順播不中斷，避免 iPad 重載需重按！）
+  setDucking() {},
+
+  // 播放目前階段的 YouTube 原曲
   play() {
     this.userPaused = false;
-    this.isPlaying = true;
-    SoundFX.init();
-    ArcadeBGM.mutedForYoutube = false;
-    ArcadeBGM.start(this.currentStageNum);
-
-    const note = document.getElementById("ytFallbackNote");
-    if (this.preferSynthOnly) {
-      if (note) note.classList.remove("hidden");
-    } else {
-      if (note) note.classList.add("hidden");
-      this.tryPlayYoutube();
-    }
-    this.updateUI();
+    this.playStageTrack(this.currentStageNum, true);
   },
 
-  // 暫停所有音樂
+  // 暫停並清空原曲播放
   pause() {
     this.userPaused = true;
-    this.pendingPlay = false;
     this.isPlaying = false;
-    this.ytActuallyPlaying = false;
-    ArcadeBGM.stop();
-    if (this.ready && this.ytPlayer && typeof this.ytPlayer.pauseVideo === "function") {
-      try { this.ytPlayer.pauseVideo(); } catch {}
-    }
+    const iframe = document.getElementById("ytDirectIframe");
     const dock = document.getElementById("ytMiniDock");
+    if (iframe) iframe.src = "";
     if (dock) dock.classList.add("hidden");
-    this.updateUI();
-  },
-
-  // 切換「YouTube 原曲」與「純內建電玩配樂」
-  switchAudioMode() {
-    this.preferSynthOnly = !this.preferSynthOnly;
-    const note = document.getElementById("ytFallbackNote");
-    const btn = document.getElementById("btnSwitchAudioMode");
-    if (this.preferSynthOnly) {
-      if (this.ready && this.ytPlayer && typeof this.ytPlayer.pauseVideo === "function") {
-        try { this.ytPlayer.pauseVideo(); } catch {}
-      }
-      this.ytActuallyPlaying = false;
-      ArcadeBGM.mutedForYoutube = false;
-      if (this.isPlaying) ArcadeBGM.start(this.currentStageNum);
-      if (note) note.classList.remove("hidden");
-      if (btn) btn.textContent = "🎵 播原曲";
-    } else {
-      if (note) note.classList.add("hidden");
-      if (btn) btn.textContent = "🎹 換配樂";
-      if (this.isPlaying) this.tryPlayYoutube();
-    }
     this.updateUI();
   },
 
@@ -492,7 +261,7 @@ const EnergyMusicPlayer = {
     const btnLobby = document.getElementById("btnLobbyMusic");
     const btnHud = document.getElementById("btnMusicBox");
     const dockTitle = document.getElementById("ytMiniTitle");
-    if (dockTitle) dockTitle.textContent = `🎵 第 ${this.currentStageNum} 關・${title}`;
+    if (dockTitle) dockTitle.textContent = `🎵 ${this.currentStageNum}/10・${title}`;
     if (btnLobby) {
       btnLobby.classList.toggle("playing", this.isPlaying);
       btnLobby.innerHTML = this.isPlaying ? toZhuyinHTML("⏸️ 停音樂") : toZhuyinHTML("🎵 放音樂");
@@ -504,9 +273,7 @@ const EnergyMusicPlayer = {
   }
 };
 
-window.onYouTubeIframeAPIReady = function () {
-  EnergyMusicPlayer.initPlayer();
-};
+window.onYouTubeIframeAPIReady = function () {};
 
 // -------------------- 3.8 每日 10 分鐘護眼定時鎖定引擎（防重新整理偷玩！） --------------------
 const TIMER_KEY = "star_blaster_enen_timer_v1";
@@ -1605,43 +1372,62 @@ function spawnEnemy(forceType = null) {
     }
   }
 
-  // 每隻怪物化身為「Poppy Playtime 醜萌 Q 版玩具怪」（零恐怖、適合一年級小朋友！）
-  const stageIdx = Math.floor((Math.max(1, wave) - 1) / 5);
-  const bossPool = [
-    { variant: "mommy",      name: "長腿媽咪 Q 版", color: "#ff7eb3", armor: "#e84393" },
-    { variant: "doey",       name: "黏土人多伊 Q 版", color: "#48dbfb", armor: "#feca57" },
-    { variant: "huggy_king", name: "巨無霸哈吉王",   color: "#2e86de", armor: "#ffd54f" }
-  ];
-  const bossPick = bossPool[stageIdx % bossPool.length];
-
-  const hpScale = gameMode === "vs" ? 0.95 : (1 + (wave - 1) * 0.16);
-  const defs = {
-    slime:   { radius: 24, hp: 46,  speed: 138, color: "#2e86de", armor: "#ffd54f", score: 100, keyDrop: 1, wIsGun: false, wId: "light_saber",    label: "哈吉 Q 版" },
-    shooter: { radius: 24, hp: 58,  speed: 112, color: "#9b59b6", armor: "#ffd54f", score: 160, keyDrop: 2, wIsGun: true,  wId: "lightning_laser", label: "小睡紫貓" },
-    ufo:     { radius: 23, hp: 50,  speed: 175, color: "#ff9f43", armor: "#ff6b9d", score: 150, keyDrop: 2, wIsGun: true,  wId: "neon_smg",        label: "毛線獅雅納比" },
-    tank:    { radius: 33, hp: 145, speed: 84,  color: "#2ecc71", armor: "#feca57", score: 280, keyDrop: 4, wIsGun: false, wId: "blizzard_axe",    label: "鋼琴恐龍派諾" },
-    boss:    { radius: 50, hp: 520, speed: 94,  color: bossPick.color, armor: bossPick.armor, score: 1000, keyDrop: 10, wIsGun: true, wId: "dragon_cannon", label: bossPick.name, bossVariant: bossPick.variant }
+  // 12 隻高還原 Poppy Playtime 原版角色＋後續關卡原創醜萌怪物圖鑑（每過 5 關解鎖更多新怪物！）
+  const stageNum = Math.floor((Math.max(1, wave) - 1) / 5) + 1;
+  const spriteRoster = {
+    huggy:       { sprite: "huggy",       label: "哈吉瓦吉",     radius: 26, hp: 30,  speed: 102, color: "#2e86de", score: 100, keyDrop: 1, wIsGun: false, wId: "light_saber",    ai: "slime" },
+    kissy:       { sprite: "kissy",       label: "親親蜜絲",     radius: 26, hp: 32,  speed: 96,  color: "#ff6b9d", score: 120, keyDrop: 2, wIsGun: true,  wId: "lightning_laser", ai: "shooter" },
+    catnap:      { sprite: "catnap",      label: "貓咪小睡",     radius: 27, hp: 36,  speed: 98,  color: "#9b59b6", score: 150, keyDrop: 2, wIsGun: true,  wId: "lightning_laser", ai: "shooter" },
+    yarnaby:     { sprite: "yarnaby",     label: "毛線獅雅納比", radius: 27, hp: 38,  speed: 118, color: "#ff9f43", score: 160, keyDrop: 2, wIsGun: true,  wId: "neon_smg",        ai: "ufo" },
+    jelly_octo:  { sprite: "jelly_octo",  label: "果凍章魚怪",   radius: 26, hp: 34,  speed: 108, color: "#4deeea", score: 140, keyDrop: 2, wIsGun: true,  wId: "neon_smg",        ai: "ufo" },
+    burger_mon:  { sprite: "burger_mon",  label: "起司漢堡怪",   radius: 30, hp: 58,  speed: 78,  color: "#f9ca24", score: 200, keyDrop: 3, wIsGun: false, wId: "blizzard_axe",    ai: "tank" },
+    cactus_mon:  { sprite: "cactus_mon",  label: "墨鏡仙人掌",   radius: 28, hp: 46,  speed: 88,  color: "#2ecc71", score: 180, keyDrop: 2, wIsGun: true,  wId: "lightning_laser", ai: "shooter" },
+    toaster_bot: { sprite: "toaster_bot", label: "烤吐司怪",     radius: 28, hp: 52,  speed: 106, color: "#feca57", score: 190, keyDrop: 3, wIsGun: true,  wId: "neon_smg",        ai: "ufo" },
+    mommy:       { sprite: "mommy",       label: "長腿媽咪",     radius: 52, hp: 280, speed: 78,  color: "#ff6b9d", score: 1000, keyDrop: 10, wIsGun: true, wId: "dragon_cannon",   ai: "boss" },
+    doey:        { sprite: "doey",        label: "黏土人多伊",   radius: 52, hp: 310, speed: 76,  color: "#48dbfb", score: 1000, keyDrop: 10, wIsGun: true, wId: "dragon_cannon",   ai: "boss" },
+    pianosaurus: { sprite: "pianosaurus", label: "鋼琴恐龍",     radius: 54, hp: 330, speed: 80,  color: "#2ecc71", score: 1000, keyDrop: 10, wIsGun: true, wId: "dragon_cannon",   ai: "boss" },
+    prototype:   { sprite: "prototype",   label: "原型體 1006",  radius: 56, hp: 360, speed: 82,  color: "#ff4757", score: 1200, keyDrop: 12, wIsGun: true, wId: "dragon_cannon",   ai: "boss" }
   };
 
-  const d = defs[type];
+  // 每 5 關逐步解鎖不同怪物陣容（第 1 階段 Poppy 經典主力，第 2 階段起每 5 關都新增醜萌原創怪與新角色！）
+  let pickKey = "huggy";
+  if (forceType === "boss") {
+    const bossOrder = ["mommy", "doey", "pianosaurus", "prototype"];
+    pickKey = bossOrder[(stageNum - 1) % bossOrder.length];
+  } else if (gameMode === "vs") {
+    const vsPool = ["huggy", "kissy", "catnap", "yarnaby", "jelly_octo", "burger_mon"];
+    pickKey = vsPool[Math.floor(Math.random() * vsPool.length)];
+  } else {
+    let pool = ["huggy", "kissy"];
+    if (stageNum === 2) pool = ["huggy", "kissy", "catnap", "jelly_octo"];
+    else if (stageNum === 3) pool = ["huggy", "catnap", "yarnaby", "jelly_octo", "burger_mon"];
+    else if (stageNum === 4) pool = ["kissy", "catnap", "yarnaby", "burger_mon", "cactus_mon"];
+    else if (stageNum >= 5) pool = ["huggy", "kissy", "catnap", "yarnaby", "jelly_octo", "burger_mon", "cactus_mon", "toaster_bot"];
+    pickKey = pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  const d = spriteRoster[pickKey] || spriteRoster.huggy;
+  // 調降血量成長坡度，讓一年級小朋友能爽快清怪、不卡關！
+  const hpScale = gameMode === "vs" ? 0.85 : (1 + (wave - 1) * 0.085);
   enemies.push({
-    type,
-    bossVariant: d.bossVariant || "",
-    poppyLabel: d.label || "",
+    type: d.ai,
+    spriteKey: d.sprite,
+    bossVariant: d.sprite,
+    poppyLabel: d.label,
     x,
     y,
     radius: d.radius,
     hp: Math.round(d.hp * hpScale),
     maxHp: Math.round(d.hp * hpScale),
-    speed: d.speed + (gameMode === "solo" ? Math.min(35, wave * 3) : 0),
+    speed: d.speed + (gameMode === "solo" ? Math.min(20, wave * 1.2) : 0),
     color: d.color,
-    armor: d.armor,
+    armor: d.color,
     scoreValue: d.score,
     keyDrop: d.keyDrop,
     wIsGun: d.wIsGun,
     wId: d.wId,
     aimAngle: 0,
-    shootCd: 1.0 + Math.random() * 0.8,
+    shootCd: 1.5 + Math.random() * 1.0,
     slowTimer: 0,
     hitFlash: 0,
     wobble: Math.random() * Math.PI * 2
@@ -1735,12 +1521,12 @@ function performHeroAttack(hero) {
 
       bullets.push({
         owner: hero.team,
-        x: hero.x + Math.cos(ang) * 24,
-        y: hero.y + Math.sin(ang) * 24,
+        x: hero.x + Math.cos(ang) * 6,
+        y: hero.y + Math.sin(ang) * 6,
         vx: Math.cos(ang) * gun.speed,
         vy: Math.sin(ang) * gun.speed,
-        radius: gun.bulletRadius,
-        damage: Math.round(gun.damage * (hero.dmgMult || 1)),
+        radius: gun.bulletRadius + 3,
+        damage: Math.round(gun.damage * 1.15 * (hero.dmgMult || 1)),
         color: bColor,
         pierceLeft: gun.pierce,
         splash: gun.splash,
@@ -1913,9 +1699,22 @@ function hurtHero(hero, amount, attackerTeam = null) {
   if (!hero || hero.invulnTime > 0 || hero.dashTime > 0 || hero.respawnTimer > 0 || hero.starPowerTime > 0) return;
 
   hero.hp = Math.max(0, hero.hp - amount);
-  hero.invulnTime = 0.65;
+  hero.invulnTime = 1.25; // 受傷後給 1.25 秒無敵閃爍保護，絕對不會瞬間連續掉血！
+  // 立刻把周圍貼身的怪物通通溫柔彈飛拉開安全距離，主角絕對不會被卡住走不了！
+  if (hero === player && gameMode === "solo") {
+    for (const e of enemies) {
+      const d = Math.hypot(e.x - hero.x, e.y - hero.y);
+      if (d < e.radius + hero.radius + 90) {
+        const pushAng = Math.atan2(e.y - hero.y, e.x - hero.x) || 0;
+        const pushDist = 140;
+        e.x = Math.max(e.radius + 10, Math.min(WORLD_W - e.radius - 10, e.x + Math.cos(pushAng) * pushDist));
+        e.y = Math.max(e.radius + 10, Math.min(WORLD_H - e.radius - 10, e.y + Math.sin(pushAng) * pushDist));
+      }
+    }
+    spawnBurst(hero.x, hero.y, "#4deeea", 16, 220);
+  }
   if (hero === player) {
-    screenShake = 8;
+    screenShake = 6;
     SoundFX.hurt();
   }
   spawnBurst(hero.x, hero.y, "#ff6b9d", 10, 160);
@@ -1973,9 +1772,36 @@ function getLocalMoveInput() {
 }
 
 function computeSmartAimAngle(hero, moveX, moveY) {
-  // 如果是電腦滑鼠操作且沒啟用觸控搖桿，就用滑鼠方向
+  // 優先檢查有沒有貼身怪物（距離 < 130px），就算在電腦上也會自動輔助鎖定，貼臉也能一槍打飛！
+  let closestClose = null;
+  let closestCloseD = 135;
+  for (const e of enemies) {
+    const d = Math.hypot(e.x - hero.x, e.y - hero.y);
+    if (d < closestCloseD) {
+      closestCloseD = d;
+      closestClose = e;
+    }
+  }
+  if (closestClose) {
+    return Math.atan2(closestClose.y - hero.y, closestClose.x - hero.x);
+  }
+
+  // 如果是電腦滑鼠操作且沒啟用觸控搖桿：保留滑鼠方向，並對準心附近的怪物微幅吸附超好打！
   if (!touchEnabled && !joyState.active && !touchFiring) {
-    return Math.atan2(mouse.y + camera.y - hero.y, mouse.x + camera.x - hero.x);
+    const rawAng = Math.atan2(mouse.y + camera.y - hero.y, mouse.x + camera.x - hero.x);
+    let assistTarget = null;
+    let bestDiff = 0.28; // 約 ±16 度內的怪物自動微調瞄準
+    for (const e of enemies) {
+      const angToE = Math.atan2(e.y - hero.y, e.x - hero.x);
+      let diff = angToE - rawAng;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) < bestDiff) {
+        bestDiff = Math.abs(diff);
+        assistTarget = angToE;
+      }
+    }
+    return assistTarget !== null ? assistTarget : rawAng;
   }
 
   // 手機／iPad 智慧鎖定：自動瞄準畫面內最近的對手或怪物！
@@ -2188,13 +2014,13 @@ function updateGame(dt) {
       }
     } else if (enemies.length === 0) {
       SoundFX.buy();
-      player.hp = Math.min(player.maxHp, player.hp + 30);
+      player.hp = Math.min(player.maxHp, player.hp + 45);
       if (wave % 5 === 0) {
         // 每過 5 關立刻跳出 5 題學習任務，全部答對才解鎖下 5 關＋進化酷炫神槍＋換新歌！
         QuizController.start(stageCfg.stage, false);
         return;
       } else {
-        spawnFloatingText(player.x, player.y - 45, "🎉 過關回血 +30 ❤️！", "#38ef7d", 22);
+        spawnFloatingText(player.x, player.y - 45, "🎉 過關回血 +45 ❤️！", "#38ef7d", 22);
         startWave(wave + 1);
       }
     }
@@ -2236,12 +2062,17 @@ function updateGame(dt) {
       }
     }
 
-    // 子彈打中怪物
+    // 子彈打中怪物（加大 +12px 寬鬆判定＋每次打中把怪物輕輕震退，貼臉也能輕鬆打到！）
     for (let j = enemies.length - 1; j >= 0; j--) {
       const e = enemies[j];
       if (b.hitIds.has(e)) continue;
-      if (Math.hypot(b.x - e.x, b.y - e.y) <= b.radius + e.radius) {
+      if (Math.hypot(b.x - e.x, b.y - e.y) <= b.radius + e.radius + 12) {
         b.hitIds.add(e);
+        // 子彈命中擊退效果：防止怪物一直貼著主角走不了！
+        const kbAng = Math.atan2(b.vy, b.vx);
+        const kbForce = e.type === "boss" ? 8 : 22;
+        e.x = Math.max(e.radius + 8, Math.min(WORLD_W - e.radius - 8, e.x + Math.cos(kbAng) * kbForce));
+        e.y = Math.max(e.radius + 8, Math.min(WORLD_H - e.radius - 8, e.y + Math.sin(kbAng) * kbForce));
         if (b.splash > 0) {
           triggerSplashExplosion(b);
           if (b.slow) e.slowTimer = 2.6;
@@ -2299,44 +2130,48 @@ function updateGame(dt) {
     e.x = Math.max(e.radius, Math.min(WORLD_W - e.radius, e.x));
     e.y = Math.max(e.radius, Math.min(WORLD_H - e.radius, e.y));
 
-    // 所有怪物都會用自己手上的武器主動跟玩家對打！
+    // 所有怪物都會用自己手上的武器主動跟玩家對打（調慢彈速與冷卻，讓一年級好閃好過關！）
     e.shootCd -= dt;
     if (e.shootCd <= 0) {
       if (e.type === "boss") {
-        // 機甲王發射 6 發扇形彩虹光彈！
+        // 大魔王發射 5 發扇形彩虹光彈（慢速好閃！）
         for (let k = -2; k <= 2; k++) {
-          const ang = aim + k * 0.22;
-          enemyBullets.push({ x: e.x + Math.cos(ang) * 34, y: e.y + Math.sin(ang) * 34, vx: Math.cos(ang) * 265, vy: Math.sin(ang) * 265, radius: 10, color: "#ff9f43", life: 3.8 });
+          const ang = aim + k * 0.26;
+          enemyBullets.push({ x: e.x + Math.cos(ang) * 34, y: e.y + Math.sin(ang) * 34, vx: Math.cos(ang) * 195, vy: Math.sin(ang) * 195, radius: 9, color: "#ff9f43", life: 3.6 });
         }
-        e.shootCd = 2.0;
+        e.shootCd = 2.8;
       } else if (e.type === "shooter") {
-        // 神槍手舉槍射擊！
-        enemyBullets.push({ x: e.x + Math.cos(aim) * 24, y: e.y + Math.sin(aim) * 24, vx: Math.cos(aim) * 275, vy: Math.sin(aim) * 275, radius: 7, color: "#ffe600", life: 3.2 });
-        e.shootCd = 1.9 + Math.random() * 0.6;
+        enemyBullets.push({ x: e.x + Math.cos(aim) * 24, y: e.y + Math.sin(aim) * 24, vx: Math.cos(aim) * 200, vy: Math.sin(aim) * 200, radius: 7, color: "#ffe600", life: 3.0 });
+        e.shootCd = 2.6 + Math.random() * 0.8;
       } else if (e.type === "ufo") {
-        // 星際雙槍俠連射 2 發彩色能量彈！
-        for (const off of [-0.14, 0.14]) {
+        for (const off of [-0.18, 0.18]) {
           const ang = aim + off;
-          enemyBullets.push({ x: e.x + Math.cos(ang) * 22, y: e.y + Math.sin(ang) * 22, vx: Math.cos(ang) * 285, vy: Math.sin(ang) * 285, radius: 6, color: "#ff477e", life: 3.0 });
+          enemyBullets.push({ x: e.x + Math.cos(ang) * 22, y: e.y + Math.sin(ang) * 22, vx: Math.cos(ang) * 205, vy: Math.sin(ang) * 205, radius: 6, color: "#ff477e", life: 2.8 });
         }
-        e.shootCd = 2.1 + Math.random() * 0.6;
+        e.shootCd = 2.9 + Math.random() * 0.8;
       } else if (e.type === "tank") {
-        // 戰斧騎士丟出超大發光冰霜能量斧彈！
-        enemyBullets.push({ x: e.x + Math.cos(aim) * 28, y: e.y + Math.sin(aim) * 28, vx: Math.cos(aim) * 225, vy: Math.sin(aim) * 225, radius: 11, color: "#7ee8ff", life: 3.0 });
-        e.shootCd = 2.5;
-      } else if (e.type === "slime" && dist < 115) {
-        // 果凍劍士靠近時揮舞發光光劍砍擊！（產生酷炫刀光）
-        slashEffects.push({ x: e.x, y: e.y, angle: aim, range: 82, arc: Math.PI * 0.7, color: "#00f2fe", life: 0.20, maxLife: 0.20 });
-        if (dist < 85 && target.starPowerTime <= 0) hurtHero(target, 10);
-        e.shootCd = 1.45;
+        enemyBullets.push({ x: e.x + Math.cos(aim) * 28, y: e.y + Math.sin(aim) * 28, vx: Math.cos(aim) * 175, vy: Math.sin(aim) * 175, radius: 10, color: "#7ee8ff", life: 2.8 });
+        e.shootCd = 3.2;
+      } else if (e.type === "slime" && dist < 95) {
+        slashEffects.push({ x: e.x, y: e.y, angle: aim, range: 74, arc: Math.PI * 0.65, color: "#00f2fe", life: 0.20, maxLife: 0.20 });
+        if (dist < 76 && target.starPowerTime <= 0) hurtHero(target, 5);
+        e.shootCd = 2.1;
       }
     }
 
     for (const h of activeHeroes) {
       if (h.respawnTimer > 0) continue;
-      if (Math.hypot(h.x - e.x, h.y - e.y) < e.radius + h.radius - 3) {
-        if (h.starPowerTime > 0) damageEnemy(e, 999, "#ffd54f", h.team);
-        else hurtHero(h, e.type === "boss" ? 18 : 12);
+      const touchD = Math.hypot(h.x - e.x, h.y - e.y);
+      if (touchD < e.radius + h.radius - 4) {
+        if (h.starPowerTime > 0) {
+          damageEnemy(e, 999, "#ffd54f", h.team);
+        } else {
+          // 即使在無敵閃爍期間碰到怪物，也會立刻把怪物彈開，絕對不卡住主角！
+          const sepAng = Math.atan2(e.y - h.y, e.x - h.x) || 0;
+          e.x = Math.max(e.radius + 10, Math.min(WORLD_W - e.radius - 10, e.x + Math.cos(sepAng) * 95));
+          e.y = Math.max(e.radius + 10, Math.min(WORLD_H - e.radius - 10, e.y + Math.sin(sepAng) * 95));
+          hurtHero(h, e.type === "boss" ? 9 : 5);
+        }
       }
     }
   }
@@ -2360,9 +2195,9 @@ function updateGame(dt) {
       continue;
     }
     for (const h of activeHeroes) {
-      if (h.respawnTimer <= 0 && Math.hypot(eb.x - h.x, eb.y - h.y) < eb.radius + h.radius - 2) {
+      if (h.respawnTimer <= 0 && Math.hypot(eb.x - h.x, eb.y - h.y) < eb.radius + h.radius - 3) {
         enemyBullets.splice(i, 1);
-        hurtHero(h, 10);
+        hurtHero(h, 5);
         break;
       }
     }
@@ -2438,7 +2273,7 @@ function updateGame(dt) {
           p1: packHero(player),
           p2: packHero(rival),
           obs: activeObstacles.map(o => ({ x: Math.round(o.x), y: Math.round(o.y) })),
-          enemies: enemies.map(e => ({ x: Math.round(e.x), y: Math.round(e.y), r: e.radius, hp: e.hp, maxHp: e.maxHp, c: e.color, ar: e.armor, t: e.type, bv: e.bossVariant || "", lb: e.poppyLabel || "", wi: e.wId, wg: e.wIsGun, ang: Number((e.aimAngle || 0).toFixed(2)), sf: e.slowTimer > 0, hf: e.hitFlash > 0, w: e.wobble })),
+          enemies: enemies.map(e => ({ x: Math.round(e.x), y: Math.round(e.y), r: e.radius, hp: e.hp, maxHp: e.maxHp, c: e.color, ar: e.armor, t: e.type, sk: e.spriteKey || "huggy", bv: e.bossVariant || "", lb: e.poppyLabel || "", wi: e.wId, wg: e.wIsGun, ang: Number((e.aimAngle || 0).toFixed(2)), sf: e.slowTimer > 0, hf: e.hitFlash > 0, w: e.wobble })),
           bullets: bullets.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), r: b.radius, c: b.color, iw: !!b.isWave, a: b.angle || 0 })),
           eBullets: enemyBullets.map(eb => ({ x: Math.round(eb.x), y: Math.round(eb.y), r: eb.radius, c: eb.color })),
           pickups: pickups.map(p => ({ x: Math.round(p.x), y: Math.round(p.y), t: p.type, b: p.bob })),
@@ -2486,7 +2321,7 @@ function applyWorldSnapshot(st) {
   }
   enemies = st.enemies.map(e => ({
     x: e.x, y: e.y, radius: e.r, hp: e.hp, maxHp: e.maxHp, color: e.c, armor: e.ar || "#2d3436",
-    type: e.t, bossVariant: e.bv || "", poppyLabel: e.lb || "", wId: e.wi, wIsGun: e.wg, aimAngle: e.ang || 0,
+    type: e.t, spriteKey: e.sk || "huggy", bossVariant: e.bv || "", poppyLabel: e.lb || "", wId: e.wi, wIsGun: e.wg, aimAngle: e.ang || 0,
     slowTimer: e.sf ? 1 : 0, hitFlash: e.hf ? 1 : 0, wobble: e.w
   }));
   bullets = st.bullets.map(b => ({ x: b.x, y: b.y, radius: b.r, color: b.c, isWave: b.iw, angle: b.a }));
@@ -2641,16 +2476,22 @@ const QuizController = {
       : q.prompt;
     setZyText("quizPromptText", safePrompt);
 
-    // 每題輪換不同隻「Poppy Playtime 醜萌 Q 版怪物」當考官，畫面超多元有趣！
+    // 每題輪換高還原 Poppy Playtime 原版角色＆醜萌原創怪當考官！
     const quizMascots = [
-      { type: "slime",   bossVariant: "",           label: "哈吉 Q 版",    say: "哈吉 Q 版想考考你！" },
-      { type: "shooter", bossVariant: "",           label: "小睡紫貓",     say: "小睡紫貓出題囉！" },
-      { type: "ufo",     bossVariant: "",           label: "毛線獅雅納比", say: "毛線獅雅納比來出題！" },
-      { type: "tank",    bossVariant: "",           label: "鋼琴恐龍派諾", say: "鋼琴恐龍派諾考你喔！" },
-      { type: "boss",    bossVariant: "mommy",      label: "長腿媽咪 Q 版", say: "長腿媽咪出題考驗！" },
-      { type: "boss",    bossVariant: "doey",       label: "黏土人多伊",   say: "黏土人多伊來幫你加油！" }
+      { spriteKey: "huggy",       type: "slime",   say: "哈吉瓦吉考考你！" },
+      { spriteKey: "kissy",       type: "shooter", say: "親親蜜絲出題囉！" },
+      { spriteKey: "mommy",       type: "boss",    say: "長腿媽咪來出題！" },
+      { spriteKey: "catnap",      type: "shooter", say: "貓咪小睡出題囉！" },
+      { spriteKey: "yarnaby",     type: "ufo",     say: "毛線獅雅納比考你！" },
+      { spriteKey: "pianosaurus", type: "boss",    say: "鋼琴恐龍出題囉！" },
+      { spriteKey: "doey",        type: "boss",    say: "黏土人多伊加油！" },
+      { spriteKey: "prototype",   type: "boss",    say: "原型體 1006 考驗！" },
+      { spriteKey: "jelly_octo",  type: "ufo",     say: "果凍章魚出題囉！" },
+      { spriteKey: "burger_mon",  type: "tank",    say: "起司漢堡怪考你！" },
+      { spriteKey: "cactus_mon",  type: "shooter", say: "墨鏡仙人掌加油！" },
+      { spriteKey: "toaster_bot", type: "ufo",     say: "烤吐司怪出題囉！" }
     ];
-    const mPick = quizMascots[(this.stageNum + qIdx) % quizMascots.length];
+    const mPick = quizMascots[(this.stageNum * 2 + qIdx) % quizMascots.length];
     const mNameEl = document.getElementById("quizMonsterName");
     if (mNameEl) mNameEl.innerHTML = `👾 ${toZhuyinHTML(mPick.say)}`;
     const mc = document.getElementById("quizMonsterCanvas");
@@ -2659,21 +2500,22 @@ const QuizController = {
       mctx.clearRect(0, 0, mc.width, mc.height);
       const fakeEnemy = {
         type: mPick.type,
-        bossVariant: mPick.bossVariant,
+        spriteKey: mPick.spriteKey,
+        bossVariant: mPick.spriteKey,
         poppyLabel: "",
         x: mc.width / 2,
-        y: mc.height / 2 + 4,
-        radius: mPick.type === "boss" ? 26 : 24,
+        y: mc.height / 2 + 2,
+        radius: 30,
         hp: 100,
         maxHp: 100,
         wId: "water_pistol",
         wIsGun: false,
-        aimAngle: -0.2,
+        aimAngle: 0,
         slowTimer: 0,
         hitFlash: 0,
         wobble: 0.4
       };
-      drawPoppyToyMonster(mctx, fakeEnemy);
+      drawPoppyToyMonster(mctx, fakeEnemy, true);
     }
 
     const fb = document.getElementById("quizFeedbackBox");
@@ -3075,22 +2917,69 @@ function drawHero(hero, labelText) {
   ctx.restore();
 }
 
-// -------------------- 16.5 Poppy Playtime 醜萌 Q 版玩具怪繪製引擎（一年級友善零恐怖！） --------------------
-function drawPoppyToyMonster(ctx, e) {
+// -------------------- 16.5 高還原 Poppy Playtime 原版角色＋原創醜萌怪物精靈圖繪製引擎 --------------------
+function drawPoppyToyMonster(ctx, e, isMascot = false) {
   const r = e.radius;
-  const bounce = Math.sin(e.wobble) * 3;
-  const swing = Math.sin(e.wobble * 1.4) * 4;
-  const lookAng = e.aimAngle !== undefined ? e.aimAngle : Math.atan2(player.y - e.y, player.x - e.x);
-  const hitCol = e.hitFlash > 0 ? "#ffffff" : (e.slowTimer > 0 ? "#7ee8ff" : null);
+  const bounce = isMascot ? 0 : Math.sin(e.wobble) * 3.5;
+  const tilt = isMascot ? 0 : Math.sin(e.wobble * 1.1) * 0.08;
+  const lookAng = e.aimAngle !== undefined ? e.aimAngle : (player ? Math.atan2(player.y - e.y, player.x - e.x) : 0);
+  const spriteImg = MONSTER_SPRITES[e.spriteKey || "huggy"];
 
   ctx.save();
   ctx.translate(e.x, e.y + bounce);
 
   // 腳底立體陰影
-  ctx.fillStyle = "rgba(0,0,0,0.32)";
-  ctx.beginPath();
-  ctx.ellipse(0, r * 0.92, r * 0.92, r * 0.36, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (!isMascot) {
+    ctx.fillStyle = "rgba(0,0,0,0.34)";
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.96, r * 0.92, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 優先使用高解析透明 PNG 精靈圖（原汁原味呈現 Poppy Playtime 角色與原創醜萌怪！）
+  if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.rotate(tilt);
+    const faceLeft = !isMascot && Math.cos(lookAng) < 0;
+    if (faceLeft) ctx.scale(-1, 1);
+
+    const drawSize = isMascot ? r * 2.75 : r * 2.55;
+    if (e.hitFlash > 0) {
+      ctx.filter = "brightness(2.2)";
+    } else if (e.slowTimer > 0) {
+      ctx.filter = "hue-rotate(155deg) saturate(1.4)";
+    }
+    ctx.drawImage(spriteImg, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    ctx.filter = "none";
+    ctx.restore();
+
+    // 魔王專屬發光皇冠與底部名牌
+    if (!isMascot && e.type === "boss") {
+      ctx.font = "30px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("👑", 0, -r * 1.25);
+    }
+    if (!isMascot && e.poppyLabel) {
+      ctx.font = '800 12px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(0,0,0,0.58)";
+      const tw = ctx.measureText(e.poppyLabel).width + 12;
+      ctx.beginPath(); ctx.roundRect(-tw / 2, r + 8, tw, 18, 9); ctx.fill();
+      ctx.fillStyle = "#fff8d6";
+      ctx.fillText(e.poppyLabel, 0, r + 21);
+    }
+    if (!isMascot && e.hp < e.maxHp && e.type !== "boss") {
+      const bw = r * 2;
+      ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(-bw / 2, -r * 1.22, bw, 6);
+      ctx.fillStyle = "#38ef7d"; ctx.fillRect(-bw / 2, -r * 1.22, bw * Math.max(0, e.hp / e.maxHp), 6);
+    }
+    ctx.restore();
+    return;
+  }
+
+  // 若圖片仍在下載中的 0.1 秒備用向量外框
+  const swing = Math.sin(e.wobble * 1.4) * 4;
+  const hitCol = e.hitFlash > 0 ? "#ffffff" : (e.slowTimer > 0 ? "#7ee8ff" : null);
 
   // 手持武器（跟角色方向連動）
   ctx.save();
@@ -3953,10 +3842,10 @@ window.addEventListener("keydown", e => {
   }
 });
 
-// 迷你音樂盒控制鈕（切換 YouTube 原曲／內建電玩配樂、收折畫面）
-document.getElementById("btnSwitchAudioMode").addEventListener("click", () => {
-  SoundFX.init();
-  EnergyMusicPlayer.switchAudioMode();
+// 迷你 YouTube 原曲播放器控制鈕（切換下一首原曲、收折影片畫面同時音樂續播！）
+document.getElementById("btnNextYtTrack").addEventListener("click", () => {
+  SoundFX.pop();
+  EnergyMusicPlayer.nextTrack();
 });
 document.getElementById("btnToggleYtDock").addEventListener("click", () => {
   const dock = document.getElementById("ytMiniDock");
