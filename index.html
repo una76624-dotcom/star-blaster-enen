@@ -3,6 +3,10 @@
 <head>
   <!-- 設定網頁編碼為 UTF-8，確保繁體中文正確顯示 -->
   <meta charset="UTF-8" />
+  <!-- 防止 iPad／手機「加入主畫面」圖示長期卡在舊快取，確保每次更新自動同步！ -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <!-- 響應式視窗設定，完美適配 iPhone 動態島／瀏海與 iPad 全螢幕，防雙擊縮放 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <!-- 手機／iPad 加入主畫面全螢幕 App 支援（PWA） -->
@@ -15,12 +19,29 @@
   <meta property="og:description" content="50 關超酷武器進化＋戰袍配件自由換裝＋Poppy 醜萌玩具怪＋10 首熱血歌單自動切換！" />
   <meta property="og:image" content="https://una76624-dotcom.github.io/star-blaster-enen/cover.png" />
   <meta property="og:type" content="website" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="manifest.json?v=20261228-10" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <title>星際特攻隊：雙人鑰匙武器大亂鬥</title>
-  <!-- 載入遊戲專屬樣式表 -->
-  <link rel="stylesheet" href="style.css" />
+  <!-- 載入遊戲專屬樣式表（帶版本號防止 iPad 桌面圖示吃到舊快取！） -->
+  <link rel="stylesheet" href="style.css?v=20261228-10" />
+  <script>
+    // 自動檢查雲端最新版：平板桌面圖示開啟時若發現有更新，自動無感刷新，完全不用刪掉重放！
+    window.APP_VERSION = "20261228-10";
+    (function checkAutoUpdate() {
+      try {
+        fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (d && d.version && d.version !== window.APP_VERSION) {
+              var u = new URL(location.href);
+              u.searchParams.set("v", d.version);
+              location.replace(u.toString());
+            }
+          }).catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <!-- 遊戲主畫布：繪製場地、雙人英雄、怪物、泡泡子彈、刀光與彩虹特效 -->
@@ -491,6 +512,7 @@
           <button id="btnResetTodayTimer" class="btn-secondary">🔄 重設今日時間</button>
           <button id="btnPreviewQuiz" class="btn-music">🧪 預覽答題關卡</button>
           <button id="btnChangePin" class="btn-outline">🔑 修改家長密碼</button>
+          <button id="btnForceRefreshApp" class="btn-outline" style="grid-column:1/-1;">🔄 立刻同步最新版（免刪桌面圖示）</button>
           <button id="btnResetCampaign" class="btn-outline" style="grid-column:1/-1;">🔄 全部歸零（重新從第 1 關開始）</button>
         </div>
 
@@ -526,11 +548,11 @@
   <!-- 純原生 HTML5 無廣告音樂播放器（100% 播恩恩清單 10 首原唱無縫連續串播，或家長匯入完整 MP3，0 廣告絕不跳出遊戲！） -->
   <audio id="bgmAudio" playsinline preload="auto"></audio>
 
-  <!-- 載入 PeerJS 免伺服器點對點雙人連線、50 把武器庫、恩恩 50 題題庫與遊戲核心 -->
+  <!-- 載入 PeerJS 免伺服器點對點雙人連線、50 把武器庫、恩恩 50 題題庫與遊戲核心（帶版本號防舊快取） -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="zhuyin.js"></script>
-  <script src="weapons.js"></script>
-  <script src="quiz-bank.js"></script>
-  <script src="game.js"></script>
+  <script src="zhuyin.js?v=20261228-10"></script>
+  <script src="weapons.js?v=20261228-10"></script>
+  <script src="quiz-bank.js?v=20261228-10"></script>
+  <script src="game.js?v=20261228-10"></script>
 </body>
 </html>

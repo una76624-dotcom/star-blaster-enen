@@ -5130,6 +5130,15 @@ document.getElementById("btnPreviewQuiz").addEventListener("click", () => {
   QuizController.start(curStage, true);
 });
 
+const btnForceRefreshApp = document.getElementById("btnForceRefreshApp");
+if (btnForceRefreshApp) {
+  btnForceRefreshApp.addEventListener("click", () => {
+    const u = new URL(location.href);
+    u.searchParams.set("v", String(Date.now()));
+    location.replace(u.toString());
+  });
+}
+
 document.getElementById("btnResetCampaign").addEventListener("click", () => {
   // 全部歸零：等級 Lv.1、0 把鑰匙、第 1 關、0/50 格、今日時間重滿 10 分鐘，乾乾淨淨重新開打！
   saveData = {
