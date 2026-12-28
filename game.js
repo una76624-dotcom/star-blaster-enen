@@ -5155,6 +5155,13 @@ if (btnToggleYtDock) {
     btnToggleYtDock.textContent = dock.classList.contains("collapsed") ? "➕" : "➖";
   });
 }
+const btnCloseYtDock = document.getElementById("btnCloseYtDock");
+if (btnCloseYtDock) {
+  btnCloseYtDock.addEventListener("click", () => {
+    SoundFX.pop();
+    EnergyMusicPlayer.pause();
+  });
+}
 
 // 方案 A：家長控制台批次＆單首匯入完整版 MP3／M4A 歌曲（純存本機 IndexedDB！）
 let pendingSingleStage = 1;
