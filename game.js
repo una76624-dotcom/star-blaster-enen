@@ -642,13 +642,13 @@ function renderLobby() {
   setZyText("lobbyQuizDone", `${saveData.clearedStages.length * 5}/50 格`);
   PlayTimer.updateUI();
 
-  // 即時繪製大廳「我的主角造型預覽」（穿戴最新戰袍＋配件＋手拿神槍！）
+  // 即時繪製大廳「我的站姿小英雄拿著槍預覽」（換服裝、戴帽子、換神槍全部即時更新！）
   const heroPreview = document.getElementById("lobbyHeroCanvas");
   if (heroPreview) {
     const hctx = heroPreview.getContext("2d");
     hctx.clearRect(0, 0, heroPreview.width, heroPreview.height);
     hctx.save();
-    hctx.translate(46, 56);
+    hctx.translate(46, 66);
     drawHeroModel(hctx, {
       team: "p1",
       suitId: saveData.equippedSuit,
@@ -656,8 +656,8 @@ function renderLobby() {
       gunId: saveData.equippedGun,
       meleeId: saveData.equippedMelee,
       activeSlot: "gun",
-      angle: -0.22,
-      scale: 1.15
+      angle: -0.06,
+      scale: 1.18
     });
     hctx.restore();
   }
@@ -773,8 +773,8 @@ function renderShop() {
             <div class="weapon-name">${toZhuyinHTML(item.name)}</div>
           </div>
         </div>
-        <div class="weapon-preview-box" style="${(isSuitTab || isAccTab) ? "height:78px;" : ""}">
-          <canvas width="160" height="${(isSuitTab || isAccTab) ? 74 : 50}"></canvas>
+        <div class="weapon-preview-box" style="${(isSuitTab || isAccTab) ? "height:94px;" : ""}">
+          <canvas width="160" height="${(isSuitTab || isAccTab) ? 90 : 50}"></canvas>
         </div>
       </div>
       ${barsHtml}
@@ -790,7 +790,7 @@ function renderShop() {
         pctx.translate(isGunTab ? 52 : 42, 25);
         drawWeaponShape(pctx, item, isGunTab, 1.45);
       } else {
-        pctx.translate(72, 39);
+        pctx.translate(70, 56);
         drawHeroModel(pctx, {
           team: "p1",
           suitId: isSuitTab ? item.id : saveData.equippedSuit,
@@ -798,8 +798,8 @@ function renderShop() {
           gunId: saveData.equippedGun,
           meleeId: saveData.equippedMelee,
           activeSlot: "gun",
-          angle: -0.18,
-          scale: 0.92
+          angle: -0.04,
+          scale: 1.0
         });
       }
       pctx.restore();
@@ -2901,7 +2901,7 @@ function drawHero(hero, labelText) {
     ctx.fillText(labelText, 0, -hero.radius - 18);
   }
 
-  // 使用共用主角模型繪製戰袍、披風、酷炫配件（貓耳／翅膀／皇冠／噴射背包／漂浮小夥伴）與武器！
+  // 使用共用「立體站姿小英雄拿著槍」模型繪製（可穿不同風格服裝＋戴棒球帽／魔法帽／皇冠／翅膀！）
   drawHeroModel(ctx, {
     team: hero.team,
     suitId: hero.suitId || "classic",
@@ -2912,7 +2912,7 @@ function drawHero(hero, labelText) {
     angle: hero.angle,
     walkAnim: hero.walkAnim || 0,
     muzzleFlash: hero.muzzleFlash || 0,
-    scale: 1
+    scale: 1.12
   });
   ctx.restore();
 }
