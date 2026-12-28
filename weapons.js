@@ -582,7 +582,28 @@ function getAccessoryById(id) {
   return HERO_ACCESSORIES.find(a => a.id === id) || HERO_ACCESSORIES[0];
 }
 
-// 共用「立體站姿小英雄拿著槍／劍」繪製引擎（大廳、裝備試穿、戰場全部統一，人物超生動！）
+// 預載 4 套精細插畫版立體小英雄人物透明精靈圖（所有 8 套服裝皆以精細插畫人物呈現！）
+const HERO_SPRITES = {};
+["hero_classic", "hero_knight", "hero_ninja", "hero_dino"].forEach(k => {
+  const img = new Image();
+  img.src = `sprites/${k}.png`;
+  HERO_SPRITES[k] = img;
+});
+
+function getSuitSpriteSpec(suitId, hue) {
+  switch (suitId) {
+    case "fire_knight":    return { key: "hero_knight",  filter: "none", aura: "rgba(255, 110, 64, 0.35)" };
+    case "cyber_ninja":    return { key: "hero_ninja",   filter: "none", aura: "rgba(197, 108, 240, 0.35)" };
+    case "dino_suit":      return { key: "hero_dino",    filter: "none", aura: "rgba(46, 204, 113, 0.35)" };
+    case "ice_prince":     return { key: "hero_classic", filter: "hue-rotate(-22deg) brightness(1.14) saturate(1.18)", aura: "rgba(116, 225, 255, 0.42)" };
+    case "gold_emperor":   return { key: "hero_knight",  filter: "hue-rotate(36deg) brightness(1.18) saturate(1.28)", aura: "rgba(255, 213, 79, 0.45)" };
+    case "galaxy_mage":    return { key: "hero_ninja",   filter: "hue-rotate(28deg) brightness(1.15) saturate(1.32)", aura: "rgba(113, 88, 226, 0.45)" };
+    case "rainbow_legend": return { key: "hero_knight",  filter: `hue-rotate(${hue}deg) brightness(1.15) saturate(1.35)`, aura: `hsla(${hue}, 95%, 65%, 0.45)` };
+    default:               return { key: "hero_classic", filter: "none", aura: "rgba(77, 238, 234, 0.28)" };
+  }
+}
+
+// 共用「精細插畫版立體小英雄拿著槍／劍」繪製引擎（大廳、裝備試穿、戰場全部統一，人物栩栩如生！）
 function drawHeroModel(ctx, opts) {
   const {
     team = "p1",
@@ -597,251 +618,138 @@ function drawHeroModel(ctx, opts) {
     scale = 1
   } = opts;
 
-  const suit = getSuitById(suitId);
   const nowSec = Date.now() / 1000;
   const hue = Math.floor((nowSec * 110) % 360);
+  const spec = getSuitSpriteSpec(suitId, hue);
+  const heroImg = HERO_SPRITES[spec.key];
 
-  let mainCol = suit.id === "classic" ? (team === "p1" ? "#2e86de" : "#ff477e") : suit.main;
-  let lightCol = suit.id === "classic" ? (team === "p1" ? "#54a0ff" : "#ff85b3") : suit.light;
-  let capeCol = suit.id === "classic" ? (team === "p1" ? "#00d2d3" : "#ffd54f") : suit.cape;
-  const pantsCol = suit.pants || "#1e3799";
-  const shoeCol = suit.shoe || "#ff6b6b";
-
-  if (suit.rainbow) {
-    mainCol = `hsl(${hue}, 90%, 56%)`;
-    lightCol = `hsl(${(hue + 65) % 360}, 95%, 72%)`;
-    capeCol = `hsl(${(hue + 150) % 360}, 95%, 62%)`;
-  }
-
-  // 角色永遠端正站立！只依瞄準方向平滑左右翻轉，只有手臂與武器跟著瞄準轉動！
+  // 角色永遠端正站立！只依瞄準方向平滑左右翻轉，走路輕快彈跳，手上武器跟著瞄準靈活轉動！
   const facingLeft = Math.cos(angle) < 0;
-  const bounce = Math.abs(Math.sin(walkAnim)) * 3.5;
-  const legSwing = Math.sin(walkAnim) * 5.5;
+  const bounce = Math.abs(Math.sin(walkAnim)) * 3.8;
+  const tilt = Math.sin(walkAnim) * 0.06;
   const wingFlap = Math.sin(nowSec * 7) * 5;
 
   ctx.save();
   ctx.scale(scale, scale);
 
-  // 1. 腳底立體陰影
+  // 1. 腳底立體陰影＋戰袍能量光圈
   ctx.fillStyle = "rgba(0,0,0,0.34)";
   ctx.beginPath();
-  ctx.ellipse(0, 26, 17, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 30, 19, 7, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 2. 繪製站姿小英雄本體（左右翻轉朝向瞄準側）
+  if (spec.aura) {
+    ctx.fillStyle = spec.aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 29, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 2. 繪製精細插畫版立體小英雄本體＋背後大翅膀＋頭頂酷炫帽子！
   ctx.save();
   ctx.translate(0, -bounce);
+  ctx.rotate(tilt);
   if (facingLeft) ctx.scale(-1, 1);
 
-  // ---- 背後大配件（翅膀／噴射背包／恐龍尾巴） ----
+  // ---- 背後大型配件（天使光翼／巨龍雙翼／噴射背包） ----
   if (accId === "angel_wings") {
-    ctx.fillStyle = "rgba(220, 250, 255, 0.94)";
+    ctx.fillStyle = "rgba(220, 250, 255, 0.95)";
     ctx.strokeStyle = "#4deeea";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-8, -2); ctx.quadraticCurveTo(-30, -24 - wingFlap, -22, 4 - wingFlap * 0.4); ctx.closePath();
-    ctx.moveTo(4, -2); ctx.quadraticCurveTo(22, -22 - wingFlap, 14, 2 - wingFlap * 0.4); ctx.closePath();
+    ctx.moveTo(-10, -2); ctx.quadraticCurveTo(-38, -28 - wingFlap, -26, 6 - wingFlap * 0.4); ctx.closePath();
+    ctx.moveTo(8, -2); ctx.quadraticCurveTo(30, -24 - wingFlap, 18, 4 - wingFlap * 0.4); ctx.closePath();
     ctx.fill(); ctx.stroke();
   } else if (accId === "dragon_wings") {
     ctx.fillStyle = "#ff4757";
     ctx.strokeStyle = "#ffd54f";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-7, 0); ctx.lineTo(-32, -22 - wingFlap); ctx.lineTo(-22, -4); ctx.lineTo(-28, 6); ctx.lineTo(-6, 8); ctx.closePath();
+    ctx.moveTo(-8, 0); ctx.lineTo(-40, -28 - wingFlap); ctx.lineTo(-26, -6); ctx.lineTo(-34, 8); ctx.lineTo(-6, 10); ctx.closePath();
     ctx.fill(); ctx.stroke();
   } else if (accId === "rocket_pack") {
     ctx.fillStyle = "#dfe6e9";
     ctx.strokeStyle = "#2d3436";
     ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.roundRect(-19, -5, 11, 18, 4); ctx.fill(); ctx.stroke();
-    const fl = 7 + Math.abs(Math.sin(nowSec * 22)) * 8;
+    ctx.beginPath(); ctx.roundRect(-24, -6, 12, 20, 4); ctx.fill(); ctx.stroke();
+    const fl = 8 + Math.abs(Math.sin(nowSec * 22)) * 9;
     ctx.fillStyle = "#00f2fe";
-    ctx.beginPath(); ctx.moveTo(-17, 13); ctx.lineTo(-13.5, 13 + fl); ctx.lineTo(-10, 13); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-22, 14); ctx.lineTo(-18, 14 + fl); ctx.lineTo(-14, 14); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#ffd54f";
-    ctx.beginPath(); ctx.moveTo(-15.5, 13); ctx.lineTo(-13.5, 13 + fl * 0.6); ctx.lineTo(-11.5, 13); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-20, 14); ctx.lineTo(-18, 14 + fl * 0.6); ctx.lineTo(-16, 14); ctx.closePath(); ctx.fill();
   }
 
-  if (suit.style === "dino") {
-    // 恐龍連身裝可愛擺動小尾巴！
-    ctx.fillStyle = mainCol;
-    ctx.strokeStyle = "#1e272e";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-8, 10); ctx.quadraticCurveTo(-24, 14 + legSwing * 0.4, -22, 4); ctx.lineTo(-8, 4); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-  }
-
-  // 隨風飄動的英雄披風
-  ctx.fillStyle = capeCol;
-  ctx.strokeStyle = "rgba(0,0,0,0.35)";
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(-6, -4);
-  ctx.quadraticCurveTo(-22 - Math.abs(legSwing) * 0.4, 6, -20, 19);
-  ctx.lineTo(-4, 15);
-  ctx.closePath();
-  ctx.fill(); ctx.stroke();
-
-  // ---- 左右交替踏步的雙腿與球鞋 ----
-  ctx.fillStyle = pantsCol;
-  ctx.strokeStyle = "#1e272e";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(-9, 10 + legSwing * 0.4, 8, 12, 3); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(1, 10 - legSwing * 0.4, 8, 12, 3); ctx.fill(); ctx.stroke();
-
-  ctx.fillStyle = shoeCol;
-  ctx.beginPath(); ctx.roundRect(-10, 19 + legSwing * 0.4, 11, 6, 3); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(1, 19 - legSwing * 0.4, 11, 6, 3); ctx.fill(); ctx.stroke();
-
-  // ---- 英雄身體服裝（依不同服裝風格變換細節！） ----
-  ctx.fillStyle = mainCol;
-  ctx.strokeStyle = "#1e272e";
-  ctx.lineWidth = 2.2;
-  if (suit.style === "robe") {
-    // 魔法師長袍下擺
-    ctx.beginPath();
-    ctx.moveTo(-10, -5); ctx.lineTo(10, -5); ctx.lineTo(14, 18); ctx.lineTo(-14, 18); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = lightCol;
-    ctx.fillRect(-3, -4, 6, 21);
+  // ---- 精細插畫立體小英雄人物 PNG！ ----
+  if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
+    if (spec.filter !== "none") ctx.filter = spec.filter;
+    else if (suitId === "classic" && team === "p2") ctx.filter = "hue-rotate(120deg) saturate(1.2)";
+    ctx.drawImage(heroImg, -37, -38, 74, 74);
+    ctx.filter = "none";
   } else {
-    ctx.beginPath();
-    ctx.roundRect(-11, -5, 22, 19, 6);
-    ctx.fill(); ctx.stroke();
-    // 胸前服裝專屬裝飾
-    if (suit.style === "armor") {
-      ctx.fillStyle = lightCol;
-      ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(7, 3); ctx.lineTo(0, 10); ctx.lineTo(-7, 3); ctx.closePath(); ctx.fill();
-    } else if (suit.style === "coat") {
-      // 冰雪白毛領
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.roundRect(-12, -7, 24, 6, 3); ctx.fill(); ctx.stroke();
-    } else if (suit.style === "dino") {
-      ctx.fillStyle = lightCol;
-      ctx.beginPath(); ctx.ellipse(1, 5, 6, 7, 0, 0, Math.PI * 2); ctx.fill();
-    } else {
-      // 夾克內搭與帥氣圍巾
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(-3, -4, 6, 17);
-      ctx.fillStyle = suit.style === "ninja" ? "#ff477e" : "#ff9f43";
-      ctx.beginPath(); ctx.roundRect(-11, -7, 22, 5, 2.5); ctx.fill();
-    }
+    // 圖片載入瞬間備用輪廓
+    ctx.fillStyle = "#2e86de";
+    ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
   }
 
-  // ---- 立體卡通小英雄頭像（帥氣大眼＋開朗微笑＋頭髮） ----
-  ctx.fillStyle = "#ffe0bd";
-  ctx.strokeStyle = "#1e272e";
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.arc(0, -16, 13, 0, Math.PI * 2);
-  ctx.fill(); ctx.stroke();
-
-  // 帥氣棕黑衝天短髮
-  ctx.fillStyle = "#2f241d";
-  ctx.beginPath();
-  ctx.arc(0, -19, 13.2, Math.PI * 1.02, Math.PI * 1.98);
-  ctx.lineTo(10, -25); ctx.lineTo(4, -22); ctx.lineTo(-1, -30); ctx.lineTo(-6, -23); ctx.lineTo(-12, -25);
-  ctx.closePath();
-  ctx.fill();
-
-  // 可愛腮紅
-  ctx.fillStyle = "rgba(255, 107, 157, 0.35)";
-  ctx.beginPath(); ctx.arc(8, -12, 3, 0, Math.PI * 2); ctx.arc(-4, -12, 2.5, 0, Math.PI * 2); ctx.fill();
-
-  // 炯炯有神發光雙眼
-  ctx.fillStyle = "#1e272e";
-  ctx.beginPath();
-  ctx.ellipse(6, -15, 2.3, 3.1, 0, 0, Math.PI * 2);
-  ctx.ellipse(-2, -15, 2.3, 3.1, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(6.8, -16.2, 1.0, 0, Math.PI * 2);
-  ctx.arc(-1.2, -16.2, 1.0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 忍者面罩 或 自信開朗笑容
-  if (suit.style === "ninja") {
-    ctx.fillStyle = "#2c2c54";
-    ctx.beginPath(); ctx.roundRect(-10, -12, 21, 8, 4); ctx.fill();
-  } else {
-    ctx.strokeStyle = "#c0392b";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(2.5, -11.5, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-  }
-
-  // ---- 頭頂超顯眼帽子＆頭飾配件！ ----
+  // ---- 頭頂超顯眼帽子＆頭飾配件（精準戴在小英雄頭頂！） ----
   if (accId === "baseball_cap") {
-    // 紅白撞色熱血棒球帽！
     ctx.fillStyle = "#ff4757";
     ctx.strokeStyle = "#1e272e";
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, -20, 13.5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(2, -26, 14, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(4, -23, 3.2, 0, Math.PI * 2); ctx.fill();
-    // 帥氣帽簷
+    ctx.beginPath(); ctx.arc(6, -29, 3.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#ffd54f";
-    ctx.beginPath(); ctx.roundRect(2, -22, 16, 4.5, 2.5); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(4, -28, 17, 4.8, 2.5); ctx.fill(); ctx.stroke();
   } else if (accId === "cat_ears") {
-    // 發光粉藍貓耳髮箍帽
     ctx.fillStyle = "#ff6b9d";
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-11, -24); ctx.lineTo(-13, -36); ctx.lineTo(-2, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(11, -24); ctx.lineTo(13, -36); ctx.lineTo(2, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(-13, -43); ctx.lineTo(-1, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12, -30); ctx.lineTo(15, -43); ctx.lineTo(3, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
   } else if (accId === "wizard_hat") {
-    // 星星魔法大尖帽！
     ctx.fillStyle = "#3742fa";
     ctx.strokeStyle = "#ffd54f";
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(0, -25, 19, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-12, -25); ctx.lineTo(-2, -46); ctx.lineTo(12, -25); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(1, -31, 20, 5.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-12, -31); ctx.lineTo(-2, -53); ctx.lineTo(13, -31); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#ffd54f";
-    ctx.beginPath(); ctx.arc(1, -33, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(2, -40, 3.4, 0, Math.PI * 2); ctx.fill();
   } else if (accId === "royal_crown") {
-    // 閃耀寶石黃金皇冠！
     ctx.fillStyle = "#ffd54f";
     ctx.strokeStyle = "#1e272e";
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-10, -26); ctx.lineTo(-12, -37); ctx.lineTo(-5, -31); ctx.lineTo(0, -40);
-    ctx.lineTo(5, -31); ctx.lineTo(12, -37); ctx.lineTo(10, -26); ctx.closePath();
+    ctx.moveTo(-10, -32); ctx.lineTo(-12, -44); ctx.lineTo(-5, -37); ctx.lineTo(0, -47);
+    ctx.lineTo(5, -37); ctx.lineTo(12, -44); ctx.lineTo(10, -32); ctx.closePath();
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#ff4757";
-    ctx.beginPath(); ctx.arc(0, -30, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -36, 2.6, 0, Math.PI * 2); ctx.fill();
   } else if (accId === "dragon_wings") {
-    // 霸氣黃金小龍角！
     ctx.fillStyle = "#ffd54f";
     ctx.strokeStyle = "#1e272e";
     ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(-9, -25); ctx.lineTo(-15, -38); ctx.lineTo(-3, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(9, -25); ctx.lineTo(15, -38); ctx.lineTo(3, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-9, -31); ctx.lineTo(-16, -45); ctx.lineTo(-3, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(11, -31); ctx.lineTo(18, -45); ctx.lineTo(5, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
   } else if (accId === "mini_drone") {
-    // 透明科幻太空頭盔玻璃罩！
-    ctx.fillStyle = "rgba(130, 245, 255, 0.24)";
+    ctx.fillStyle = "rgba(130, 245, 255, 0.22)";
     ctx.strokeStyle = "#4deeea";
     ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(0, -16, 16.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(1, -18, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-    ctx.beginPath(); ctx.ellipse(-6, -23, 4.5, 2.2, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-7, -27, 5, 2.4, -0.5, 0, Math.PI * 2); ctx.fill();
   }
 
   ctx.restore(); // 結束人物站姿翻轉
 
-  // 3. 英雄雙手穩穩端著酷炫大槍／神劍，跟著瞄準角度靈活指向敵人！
+  // 3. 小英雄雙手穩穩端著酷炫大槍／神劍，跟著瞄準方向靈活指向怪物！
   ctx.save();
-  ctx.translate(facingLeft ? -4 : 4, 3 - bounce);
+  ctx.translate(facingLeft ? -8 : 8, 5 - bounce);
   ctx.rotate(angle);
-  if (facingLeft) ctx.scale(1, -1); // 朝左瞄準時槍身不倒立！
-
-  // 握槍的小手套
-  ctx.fillStyle = "#ffe0bd";
-  ctx.strokeStyle = "#1e272e";
-  ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.arc(4, 3, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (facingLeft) ctx.scale(1, -1);
 
   ctx.save();
-  ctx.translate(6, 1);
+  ctx.translate(6, 0);
   if (activeSlot === "gun") {
     const gun = GUN_WEAPONS.find(w => w.id === gunId) || GUN_WEAPONS[0];
     drawWeaponShape(ctx, gun, true, 1.05);
@@ -858,10 +766,10 @@ function drawHeroModel(ctx, opts) {
   ctx.restore();
   ctx.restore();
 
-  // 4. 終極配件：星際浮游小機器人繞著英雄飛！
+  // 4. 終極配件：星際浮游小機器人繞著小英雄飛行！
   if (accId === "mini_drone") {
     const da = nowSec * 2.8;
-    const dx = Math.cos(da) * 34;
+    const dx = Math.cos(da) * 38;
     const dy = -12 + Math.sin(da) * 16;
     ctx.fillStyle = "#4deeea";
     ctx.strokeStyle = "#ffffff";

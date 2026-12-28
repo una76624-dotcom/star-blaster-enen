@@ -175,11 +175,12 @@ const SoundFX = {
   hurt() { this.playTone(180, 90, 0.18, "sawtooth", 0.12); }
 };
 
-// -------------------- 3.4 預載 12 隻高還原 Poppy Playtime 與原創醜萌怪物透明精靈圖 --------------------
+// -------------------- 3.4 預載 16 隻高還原 Poppy Playtime ＋ 最夯流行卡通元素透明精靈圖 --------------------
 const MONSTER_SPRITES = {};
 const SPRITE_KEYS = [
   "huggy", "kissy", "mommy", "prototype",
   "catnap", "yarnaby", "pianosaurus", "doey",
+  "pixel_cube", "thunder_mon", "space_bean", "wild_bot",
   "jelly_octo", "burger_mon", "cactus_mon", "toaster_bot"
 ];
 SPRITE_KEYS.forEach(key => {
@@ -1372,37 +1373,41 @@ function spawnEnemy(forceType = null) {
     }
   }
 
-  // 12 隻高還原 Poppy Playtime 原版角色＋後續關卡原創醜萌怪物圖鑑（每過 5 關解鎖更多新怪物！）
+  // 16 隻高還原 Poppy Playtime ＋ 國小最夯流行卡通元素怪物圖鑑（每 5 關解鎖更多熱門角色！）
   const stageNum = Math.floor((Math.max(1, wave) - 1) / 5) + 1;
   const spriteRoster = {
     huggy:       { sprite: "huggy",       label: "哈吉瓦吉",     radius: 26, hp: 30,  speed: 102, color: "#2e86de", score: 100, keyDrop: 1, wIsGun: false, wId: "light_saber",    ai: "slime" },
     kissy:       { sprite: "kissy",       label: "親親蜜絲",     radius: 26, hp: 32,  speed: 96,  color: "#ff6b9d", score: 120, keyDrop: 2, wIsGun: true,  wId: "lightning_laser", ai: "shooter" },
     catnap:      { sprite: "catnap",      label: "貓咪小睡",     radius: 27, hp: 36,  speed: 98,  color: "#9b59b6", score: 150, keyDrop: 2, wIsGun: true,  wId: "lightning_laser", ai: "shooter" },
     yarnaby:     { sprite: "yarnaby",     label: "毛線獅雅納比", radius: 27, hp: 38,  speed: 118, color: "#ff9f43", score: 160, keyDrop: 2, wIsGun: true,  wId: "neon_smg",        ai: "ufo" },
+    pixel_cube:  { sprite: "pixel_cube",  label: "像素方塊怪",   radius: 27, hp: 36,  speed: 104, color: "#2ecc71", score: 150, keyDrop: 2, wIsGun: false, wId: "light_saber",    ai: "slime" },
+    thunder_mon: { sprite: "thunder_mon", label: "閃電小萌獸",   radius: 26, hp: 34,  speed: 116, color: "#ffd54f", score: 160, keyDrop: 2, wIsGun: true,  wId: "lightning_laser", ai: "shooter" },
+    space_bean:  { sprite: "space_bean",  label: "太空小豆人",   radius: 26, hp: 35,  speed: 112, color: "#ff4757", score: 160, keyDrop: 2, wIsGun: true,  wId: "neon_smg",        ai: "ufo" },
+    wild_bot:    { sprite: "wild_bot",    label: "森林機器人",   radius: 30, hp: 54,  speed: 88,  color: "#4deeea", score: 200, keyDrop: 3, wIsGun: true,  wId: "lightning_laser", ai: "tank" },
     jelly_octo:  { sprite: "jelly_octo",  label: "果凍章魚怪",   radius: 26, hp: 34,  speed: 108, color: "#4deeea", score: 140, keyDrop: 2, wIsGun: true,  wId: "neon_smg",        ai: "ufo" },
-    burger_mon:  { sprite: "burger_mon",  label: "起司漢堡怪",   radius: 30, hp: 58,  speed: 78,  color: "#f9ca24", score: 200, keyDrop: 3, wIsGun: false, wId: "blizzard_axe",    ai: "tank" },
+    burger_mon:  { sprite: "burger_mon",  label: "起司漢堡怪",   radius: 30, hp: 54,  speed: 78,  color: "#f9ca24", score: 200, keyDrop: 3, wIsGun: false, wId: "blizzard_axe",    ai: "tank" },
     cactus_mon:  { sprite: "cactus_mon",  label: "墨鏡仙人掌",   radius: 28, hp: 46,  speed: 88,  color: "#2ecc71", score: 180, keyDrop: 2, wIsGun: true,  wId: "lightning_laser", ai: "shooter" },
-    toaster_bot: { sprite: "toaster_bot", label: "烤吐司怪",     radius: 28, hp: 52,  speed: 106, color: "#feca57", score: 190, keyDrop: 3, wIsGun: true,  wId: "neon_smg",        ai: "ufo" },
+    toaster_bot: { sprite: "toaster_bot", label: "烤吐司怪",     radius: 28, hp: 50,  speed: 104, color: "#feca57", score: 190, keyDrop: 3, wIsGun: true,  wId: "neon_smg",        ai: "ufo" },
     mommy:       { sprite: "mommy",       label: "長腿媽咪",     radius: 52, hp: 280, speed: 78,  color: "#ff6b9d", score: 1000, keyDrop: 10, wIsGun: true, wId: "dragon_cannon",   ai: "boss" },
     doey:        { sprite: "doey",        label: "黏土人多伊",   radius: 52, hp: 310, speed: 76,  color: "#48dbfb", score: 1000, keyDrop: 10, wIsGun: true, wId: "dragon_cannon",   ai: "boss" },
     pianosaurus: { sprite: "pianosaurus", label: "鋼琴恐龍",     radius: 54, hp: 330, speed: 80,  color: "#2ecc71", score: 1000, keyDrop: 10, wIsGun: true, wId: "dragon_cannon",   ai: "boss" },
     prototype:   { sprite: "prototype",   label: "原型體 1006",  radius: 56, hp: 360, speed: 82,  color: "#ff4757", score: 1200, keyDrop: 12, wIsGun: true, wId: "dragon_cannon",   ai: "boss" }
   };
 
-  // 每 5 關逐步解鎖不同怪物陣容（第 1 階段 Poppy 經典主力，第 2 階段起每 5 關都新增醜萌原創怪與新角色！）
+  // 每 5 關逐步解鎖最夯卡通元素與新角色！（第 1 階段 Poppy 主力，第 2 階段起加入麥塊方塊怪、閃電萌獸、太空小豆人、荒野機器人！）
   let pickKey = "huggy";
   if (forceType === "boss") {
     const bossOrder = ["mommy", "doey", "pianosaurus", "prototype"];
     pickKey = bossOrder[(stageNum - 1) % bossOrder.length];
   } else if (gameMode === "vs") {
-    const vsPool = ["huggy", "kissy", "catnap", "yarnaby", "jelly_octo", "burger_mon"];
+    const vsPool = ["huggy", "kissy", "pixel_cube", "thunder_mon", "space_bean", "wild_bot"];
     pickKey = vsPool[Math.floor(Math.random() * vsPool.length)];
   } else {
     let pool = ["huggy", "kissy"];
-    if (stageNum === 2) pool = ["huggy", "kissy", "catnap", "jelly_octo"];
-    else if (stageNum === 3) pool = ["huggy", "catnap", "yarnaby", "jelly_octo", "burger_mon"];
-    else if (stageNum === 4) pool = ["kissy", "catnap", "yarnaby", "burger_mon", "cactus_mon"];
-    else if (stageNum >= 5) pool = ["huggy", "kissy", "catnap", "yarnaby", "jelly_octo", "burger_mon", "cactus_mon", "toaster_bot"];
+    if (stageNum === 2) pool = ["huggy", "catnap", "pixel_cube", "thunder_mon"];
+    else if (stageNum === 3) pool = ["kissy", "yarnaby", "space_bean", "wild_bot", "thunder_mon"];
+    else if (stageNum === 4) pool = ["catnap", "yarnaby", "pixel_cube", "space_bean", "jelly_octo", "burger_mon"];
+    else if (stageNum >= 5) pool = ["huggy", "kissy", "catnap", "yarnaby", "pixel_cube", "thunder_mon", "space_bean", "wild_bot", "jelly_octo", "burger_mon", "cactus_mon", "toaster_bot"];
     pickKey = pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -3892,15 +3897,34 @@ document.getElementById("btnPreviewQuiz").addEventListener("click", () => {
 });
 
 document.getElementById("btnResetCampaign").addEventListener("click", () => {
-  saveData.campaignWave = 1;
-  saveData.clearedStages = [];
-  saveData.equippedGun = "water_pistol";
-  saveData.equippedMelee = "wood_sword";
+  // 全部歸零：等級 Lv.1、0 把鑰匙、第 1 關、0/50 格、今日時間重滿 10 分鐘，乾乾淨淨重新開打！
+  saveData = {
+    termId: QUIZ_TERM_META.termId,
+    level: 1,
+    xp: 0,
+    keys: 0,
+    unlockedGuns: ["water_pistol"],
+    unlockedMelees: ["wood_sword"],
+    unlockedSuits: ["classic"],
+    unlockedAccessories: ["none"],
+    equippedGun: "water_pistol",
+    equippedMelee: "wood_sword",
+    equippedSuit: "classic",
+    equippedAccessory: "none",
+    selectedMap: "meadow",
+    bestScore: 0,
+    campaignWave: 1,
+    clearedStages: [],
+    totalAnsweredCorrect: 0
+  };
   persistSave();
-  SoundFX.pop();
+  PlayTimer.resetToday();
+  SoundFX.buy();
   ParentPanel.refreshStats();
-  renderLobby();
-  showBanner("🗑️ 已重置為第 1 關，可重新挑戰 50 題！", 2.4);
+  timeUpOverlay.classList.add("hidden");
+  parentOverlay.classList.add("hidden");
+  backToLobby();
+  showBanner("🔄 已全部歸零！從第 1 關全新開始闖關！", 2.6);
 });
 
 // -------------------- 18. 主迴圈啟動 --------------------
@@ -3919,6 +3943,10 @@ applyStaticZhuyin();
 activeMapId = saveData.selectedMap;
 buildMapObstacles();
 renderLobby();
+// 插畫版立體小英雄精靈圖載入完成後立刻重繪大廳預覽舞台！
+Object.values(HERO_SPRITES).forEach(img => {
+  if (!img.complete) img.addEventListener("load", () => { if (gameState === "lobby") renderLobby(); });
+});
 requestAnimationFrame(gameLoop);
 
 // 開機即檢查今日 10 分鐘是否已用完（防止重新整理偷玩！）
