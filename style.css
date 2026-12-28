@@ -459,6 +459,30 @@ html, body {
 .lobby-card { width: min(880px, 96vw); }
 .lobby-header { text-align: center; margin-bottom: 16px; }
 
+/* 恩恩專屬大方可愛主題封面橫幅 */
+.lobby-cover-banner {
+  width: 100%;
+  max-height: 158px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 213, 79, 0.65);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  margin-bottom: 12px;
+}
+
+.lobby-banner-img {
+  display: block;
+  width: 100%;
+  height: 156px;
+  object-fit: cover;
+  object-position: center 46%;
+}
+
+@media (max-width: 520px) {
+  .lobby-cover-banner { max-height: 124px; }
+  .lobby-banner-img { height: 122px; }
+}
+
 .lobby-hero-row {
   display: flex;
   align-items: center;
@@ -1231,6 +1255,30 @@ html, body {
   padding: 6px 14px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+.quiz-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quiz-home-btn {
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.quiz-home-btn:hover {
+  border-color: #ffd54f;
+  color: #ffd54f;
 }
 
 .quiz-dots {

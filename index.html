@@ -144,6 +144,10 @@
   <div id="lobbyOverlay" class="overlay">
     <div class="modal-card lobby-card">
       <div class="lobby-header">
+        <!-- 恩恩專屬大方可愛主題大封面橫幅 -->
+        <div class="lobby-cover-banner">
+          <img src="cover.png" alt="星際特攻隊 EX 封面" class="lobby-banner-img" />
+        </div>
         <div class="lobby-hero-row">
           <div class="lobby-avatar-stage" title="我的星際英雄目前穿搭">
             <canvas id="lobbyHeroCanvas" width="110" height="110"></canvas>
@@ -332,7 +336,10 @@
     <div class="modal-card quiz-card">
       <div class="quiz-top-bar">
         <div id="quizStageTitle" class="quiz-stage-pill">🎯 第 1 大關過關挑戰</div>
-        <div id="quizDots" class="quiz-dots"></div>
+        <div class="quiz-top-right">
+          <div id="quizDots" class="quiz-dots"></div>
+          <button id="btnQuizHome" class="quiz-home-btn" data-zy="🏠 回首頁">🏠 回首頁</button>
+        </div>
       </div>
 
       <!-- 每題輪換超萌 Poppy Playtime 守關玩具怪出題！ -->
@@ -377,6 +384,7 @@
       </div>
 
       <button id="btnNextStageGo" class="btn-primary evolve-go-btn" data-zy="🚀 繼續闖關！">🚀 繼續闖關！</button>
+      <button id="btnEvolveHome" class="btn-outline" style="width:100%;margin-top:8px;" data-zy="🏠 回首頁">🏠 回首頁</button>
     </div>
   </div>
 

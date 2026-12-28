@@ -3807,6 +3807,18 @@ document.getElementById("btnNextStageGo").addEventListener("click", () => {
   QuizController.proceedToNextStage();
 });
 
+// 做題途中或進化畫面隨時可以按「🏠 回首頁」安全返回大廳（不卡死！）
+document.getElementById("btnQuizHome").addEventListener("click", () => {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  SoundFX.pop();
+  backToLobby();
+});
+
+document.getElementById("btnEvolveHome").addEventListener("click", () => {
+  SoundFX.pop();
+  backToLobby();
+});
+
 document.getElementById("btnParentPanel").addEventListener("click", () => {
   SoundFX.pop();
   ParentPanel.open();
