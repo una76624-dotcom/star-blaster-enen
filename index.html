@@ -114,29 +114,34 @@
     </button>
 
     <div class="dash-box">
-      <div class="dash-label">⚡ 衝刺閃避（空白鍵）</div>
+      <div class="dash-label">🕹️ 方向鍵移動｜空白衝刺</div>
       <div class="dash-bar-bg">
         <div id="dashBarFill" class="dash-bar-fill"></div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 手機／iPad 專屬虛擬搖桿與觸控大按鈕 ==================== -->
+  <!-- ==================== 跨裝置通用（手機／iPad／電腦）360° 虛擬搖桿與超直覺換武器大按鈕 ==================== -->
   <div id="touchControls" class="touch-controls hidden">
-    <!-- 左下角虛擬移動搖桿 -->
-    <div id="joystickZone" class="joystick-zone">
+    <!-- 左下角 360° 上下左右自由移動搖桿（手指／滑鼠皆可拖曳或點擊方向！） -->
+    <div id="joystickZone" class="joystick-zone" title="按住上下左右拖曳自由移動">
       <div class="joystick-base">
-        <div id="joystickKnob" class="joystick-knob"></div>
+        <span class="joy-arrow joy-up">▲</span>
+        <span class="joy-arrow joy-down">▼</span>
+        <span class="joy-arrow joy-left">◀</span>
+        <span class="joy-arrow joy-right">▶</span>
+        <div id="joystickKnob" class="joystick-knob">🕹️</div>
       </div>
+      <div class="joy-caption" data-zy="上下左右移動">上下左右移動</div>
     </div>
 
-    <!-- 右下角戰鬥按鈕群 -->
+    <!-- 右下角超直覺戰鬥按鈕群（一指秒切槍／劍＋衝刺＋攻擊！） -->
     <div class="touch-action-pad">
       <div class="touch-sub-row">
-        <button id="btnTouchSwitch" class="touch-circle-btn touch-switch-btn">🔄<br>換槍刀</button>
-        <button id="btnTouchDash" class="touch-circle-btn touch-dash-btn">⚡<br>衝刺</button>
+        <button id="btnTouchSwitch" class="touch-switch-pill" title="一鍵切換槍與劍">⚔️ 換劍</button>
+        <button id="btnTouchDash" class="touch-circle-btn touch-dash-btn" title="朝移動方向衝刺">⚡<br>衝刺</button>
       </div>
-      <button id="btnTouchFire" class="touch-fire-btn">🎯 攻擊</button>
+      <button id="btnTouchFire" class="touch-fire-btn">🔫 射擊</button>
     </div>
   </div>
 
@@ -379,6 +384,7 @@
       <p id="evolveGunDesc" class="evolve-gun-desc hidden"></p>
 
       <div class="evolve-info-pills">
+        <div id="evolvePerkBadge" class="evolve-pill perk">✨ 新能力：🌠 星空流星雨</div>
         <div id="evolveMusicBadge" class="evolve-pill music">🎵 換新歌：APT.</div>
         <div id="evolveMonsterBadge" class="evolve-pill monster">🗺️ 新場地＋更多怪物！</div>
       </div>

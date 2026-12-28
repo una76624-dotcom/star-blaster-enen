@@ -123,7 +123,7 @@ const MAPS = [
   }
 ];
 
-// -------------------- 3. 音效合成器 --------------------
+// -------------------- 3. 立體多層電玩音效合成器（依關卡與武器等級自動升級震撼聽感！） --------------------
 const SoundFX = {
   ctx: null,
   enabled: true,
@@ -136,43 +136,120 @@ const SoundFX = {
     if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
   },
 
-  playTone(freqStart, freqEnd, duration, type = "sine", volume = 0.12) {
+  playTone(freqStart, freqEnd, duration, type = "sine", volume = 0.12, delay = 0) {
     if (!this.enabled) return;
     this.init();
     if (!this.ctx) return;
 
-    const now = this.ctx.currentTime;
+    const now = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
+    osc.frequency.setValueAtTime(Math.max(40, freqStart), now);
     osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
     gain.gain.setValueAtTime(volume, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
     gain.connect(this.ctx.destination);
     osc.start(now);
-    osc.stop(now + duration);
+    osc.stop(now + duration + 0.01);
   },
 
-  shoot() { this.playTone(620, 220, 0.09, "triangle", 0.11); },
-  shotgun() { this.playTone(320, 90, 0.16, "sawtooth", 0.12); },
-  laser() { this.playTone(1100, 380, 0.12, "square", 0.08); },
-  rocket() { this.playTone(260, 80, 0.22, "sawtooth", 0.14); },
-  slash() { this.playTone(520, 140, 0.11, "sine", 0.13); },
-  deflect() { this.playTone(900, 1450, 0.10, "triangle", 0.14); },
-  hit() { this.playTone(280, 160, 0.06, "triangle", 0.08); },
-  pop() { this.playTone(440, 880, 0.12, "sine", 0.13); },
+  // 合成清脆風切／爆破噪音（讓劍氣與火箭爆炸更有立體衝擊感！）
+  playNoise(duration, filterFreq = 1800, volume = 0.09) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const sampleRate = this.ctx.sampleRate;
+    const len = Math.max(1, Math.floor(sampleRate * duration));
+    const buf = this.ctx.createBuffer(1, len, sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(filterFreq, this.ctx.currentTime);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start();
+  },
+
+  shoot(tier = 1) {
+    this.playTone(620 + tier * 35, 220, 0.09, "triangle", 0.11);
+    if (tier >= 3) this.playTone(1040 + tier * 50, 480, 0.08, "sine", 0.07, 0.015);
+  },
+  shotgun() {
+    this.playTone(320, 82, 0.17, "sawtooth", 0.12);
+    this.playNoise(0.11, 1100, 0.09);
+  },
+  laser(tier = 2) {
+    // 科幻雙重掃頻高能雷射「嗞——咻！」＋低音能量核
+    this.playTone(1350 + tier * 70, 320, 0.15, "sawtooth", 0.085);
+    this.playTone(900 + tier * 60, 1680, 0.11, "sine", 0.08, 0.02);
+    this.playTone(160, 75, 0.13, "triangle", 0.10);
+  },
+  lightning() {
+    this.playTone(1800, 620, 0.07, "square", 0.06);
+    this.playTone(2200, 900, 0.06, "sawtooth", 0.055, 0.035);
+    this.playNoise(0.08, 3200, 0.07);
+  },
+  rocket() {
+    this.playTone(240, 52, 0.28, "sawtooth", 0.15);
+    this.playNoise(0.24, 650, 0.12);
+    this.playTone(680, 1280, 0.14, "triangle", 0.07, 0.06);
+  },
+  slash(tier = 1) {
+    // 依劍的等級與關卡自動升級揮斬音效（初級風切 → 光劍嗡鳴 → 終極和弦巨斬！）
+    this.playNoise(0.11, 1400 + tier * 240, 0.085);
+    this.playTone(480 + tier * 45, 160, 0.12, "sine", 0.12);
+    if (tier >= 3) {
+      // 光劍雷射共鳴嗡唰音！
+      this.playTone(260, 780 + tier * 45, 0.14, "sawtooth", 0.065, 0.01);
+      this.playTone(980, 1520, 0.10, "triangle", 0.075, 0.03);
+    }
+    if (tier >= 6) {
+      // 傳說級星芒清脆劍鳴！
+      this.playTone(1318, 1760, 0.14, "sine", 0.08, 0.04);
+    }
+  },
+  deflect() {
+    this.playTone(980, 1680, 0.10, "triangle", 0.14);
+    this.playTone(1480, 2100, 0.09, "sine", 0.09, 0.03);
+  },
+  boostPad() {
+    this.playTone(440, 880, 0.11, "triangle", 0.11);
+    this.playTone(660, 1320, 0.14, "sine", 0.10, 0.06);
+  },
+  teleport() {
+    this.playTone(520, 1560, 0.16, "sine", 0.12);
+    this.playTone(1040, 480, 0.16, "triangle", 0.09, 0.06);
+  },
+  hit() { this.playTone(300, 160, 0.06, "triangle", 0.08); },
+  pop() {
+    this.playTone(460, 920, 0.12, "sine", 0.13);
+    this.playTone(690, 1180, 0.09, "triangle", 0.07, 0.03);
+  },
   key() {
     this.playTone(880, 1320, 0.09, "sine", 0.14);
-    setTimeout(() => this.playTone(1320, 1760, 0.12, "sine", 0.12), 70);
+    this.playTone(1320, 1760, 0.12, "sine", 0.12, 0.07);
   },
   buy() {
-    this.playTone(523, 784, 0.10, "triangle", 0.14);
-    setTimeout(() => this.playTone(784, 1046, 0.16, "triangle", 0.14), 90);
+    this.playTone(523, 659, 0.09, "triangle", 0.13, 0);
+    this.playTone(659, 784, 0.09, "triangle", 0.13, 0.07);
+    this.playTone(784, 1046, 0.16, "triangle", 0.14, 0.14);
   },
-  dash() { this.playTone(300, 720, 0.11, "sine", 0.10); },
-  hurt() { this.playTone(180, 90, 0.18, "sawtooth", 0.12); }
+  dash() {
+    this.playTone(320, 780, 0.12, "sine", 0.10);
+    this.playNoise(0.08, 2200, 0.05);
+  },
+  hurt() { this.playTone(180, 88, 0.18, "sawtooth", 0.12); }
 };
 
 // -------------------- 3.4 預載 16 隻高還原 Poppy Playtime ＋ 最夯流行卡通元素透明精靈圖 --------------------
@@ -604,6 +681,13 @@ let enemies = [];
 let pickups = [];
 let particles = [];
 let slashEffects = [];
+let laserBeams = [];     // 第 5 關起＆高階槍／劍專屬發光雷射光束！
+let shockwaves = [];     // 華麗發光圓形擴散衝擊波環！
+let lightningArcs = [];  // 連鎖閃電電弧！
+let floorPlates = [];    // 隨關卡升級解鎖的發光地板板塊（加速光板／能量金磚／傳送陣／治療陣／漂移光板！）
+let meteors = [];        // 第 5 大關起專屬：天空墜落彩虹流星雨援護！
+let homingMissiles = []; // 第 9 大關起專屬：龍炎追蹤星彈！
+let stagePerkState = { meteorCd: 3.5, orbAngle: 0, orbZapCd: 0.4, auroraCd: 4.5, shieldReady: false, shieldCd: 0, attackCount: 0 };
 let floatingTexts = [];
 let activeObstacles = [];
 
@@ -623,12 +707,12 @@ let starField = [];
 
 const camera = { x: 0, y: 0 };
 
-// 鍵盤、滑鼠與手機虛擬搖桿輸入狀態
+// 鍵盤、滑鼠與跨裝置虛擬搖桿輸入狀態（預設全裝置開啟搖桿與一鍵換武器大按鈕，手機／iPad／電腦都超好操控！）
 const keysPressed = {};
 const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, down: false };
 const isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
-let touchEnabled = isTouchDevice;
-const joyState = { active: false, id: null, dx: 0, dy: 0 };
+let touchEnabled = true;
+const joyState = { active: false, id: null, mouseActive: false, dx: 0, dy: 0 };
 let touchFiring = false;
 
 // -------------------- 7. 介面渲染（大廳與商店） --------------------
@@ -848,9 +932,21 @@ function updateHudWeaponSlots() {
   slotGunName.textContent = gun.name;
   slotMeleeIcon.textContent = melee.icon;
   slotMeleeName.textContent = melee.name;
+  const isGun = !player || player.activeSlot === "gun";
   if (player) {
-    slotGun.classList.toggle("active", player.activeSlot === "gun");
-    slotMelee.classList.toggle("active", player.activeSlot === "melee");
+    slotGun.classList.toggle("active", isGun);
+    slotMelee.classList.toggle("active", !isGun);
+  }
+  // 同步更新右下角超大「一鍵換劍／換槍」與「射擊／揮劍」按鈕文字與顏色，手機／iPad 一目了然！
+  const switchBtn = document.getElementById("btnTouchSwitch");
+  const fireBtn = document.getElementById("btnTouchFire");
+  if (switchBtn) {
+    switchBtn.innerHTML = toZhuyinHTML(isGun ? "⚔️ 換劍" : "🔫 換槍");
+    switchBtn.classList.toggle("mode-gun", !isGun);
+    if (!isGun) switchBtn.classList.remove("near-enemy-pulse");
+  }
+  if (fireBtn) {
+    fireBtn.innerHTML = toZhuyinHTML(isGun ? "🔫 射擊" : "⚔️ 揮劍");
   }
 }
 
@@ -1284,8 +1380,294 @@ function resetArenaEntities() {
   pickups = [];
   particles = [];
   slashEffects = [];
+  laserBeams = [];
+  shockwaves = [];
+  lightningArcs = [];
+  meteors = [];
+  homingMissiles = [];
+  stagePerkState = { meteorCd: 3.2, orbAngle: 0, orbZapCd: 0.4, auroraCd: 4.5, shieldReady: false, shieldCd: 0, attackCount: 0 };
   floatingTexts = [];
   screenShake = 0;
+}
+
+// -------------------- 9.5 隨關卡升級解鎖的動態發光地板板塊系統 --------------------
+function buildDynamicFloorPlates(waveNum) {
+  floorPlates = [];
+  const w = Math.max(1, waveNum || 1);
+
+  // 第 3 關起：出現「⚡ 發光加速光板」（踩上去極速衝刺＋噴彩虹星光！）
+  if (w >= 3) {
+    floorPlates.push(
+      { type: "boost", x: WORLD_W * 0.28, y: WORLD_H * 0.50, baseX: WORLD_W * 0.28, baseY: WORLD_H * 0.50, r: 44, phase: 0, move: w >= 11 ? "vertical" : "static", range: 110, speed: 0.9 },
+      { type: "boost", x: WORLD_W * 0.72, y: WORLD_H * 0.50, baseX: WORLD_W * 0.72, baseY: WORLD_H * 0.50, r: 44, phase: Math.PI, move: w >= 11 ? "vertical" : "static", range: 110, speed: 0.9 }
+    );
+  }
+
+  // 第 5 關起：出現「✨ 霓虹律動能量發光磚塊」（踩在上面攻擊更威猛＋地板隨節拍閃耀！）
+  if (w >= 5) {
+    const tileCount = Math.min(8, 3 + Math.floor(w / 5));
+    for (let i = 0; i < tileCount; i++) {
+      const ang = (i / tileCount) * Math.PI * 2;
+      const dist = 210 + (i % 2) * 140;
+      const bx = Math.max(130, Math.min(WORLD_W - 130, WORLD_W / 2 + Math.cos(ang) * dist));
+      const by = Math.max(120, Math.min(WORLD_H - 120, WORLD_H / 2 + Math.sin(ang) * (dist * 0.65)));
+      floorPlates.push({
+        type: "glow",
+        x: bx, y: by, baseX: bx, baseY: by,
+        w: 96, h: 96,
+        phase: i * 0.9,
+        hue: (i * 55 + w * 25) % 360,
+        move: w >= 12 ? (i % 2 === 0 ? "horizontal" : "vertical") : "static",
+        range: 85 + Math.min(90, w * 2),
+        speed: 0.8 + Math.min(0.8, w * 0.02)
+      });
+    }
+  }
+
+  // 第 8 關起：出現「🌀 星際雙向傳送光門」（踩上去瞬間飛越戰場躲怪物！）
+  if (w >= 8) {
+    floorPlates.push(
+      { type: "portal", pairId: 1, x: 170, y: 185, baseX: 170, baseY: 185, r: 42, phase: 0, move: "static", color: "#4deeea" },
+      { type: "portal", pairId: 1, x: WORLD_W - 170, y: WORLD_H - 185, baseX: WORLD_W - 170, baseY: WORLD_H - 185, r: 42, phase: Math.PI, move: "static", color: "#c56cf0" }
+    );
+  }
+
+  // 第 11 關起：出現「💚 發光治療光圈」（站上去慢慢回血冒愛心！）
+  if (w >= 11) {
+    floorPlates.push({
+      type: "heal",
+      x: WORLD_W * 0.50, y: WORLD_H * 0.22,
+      baseX: WORLD_W * 0.50, baseY: WORLD_H * 0.22,
+      r: 46, phase: 0, move: "horizontal", range: 170, speed: 0.75
+    });
+  }
+}
+
+function updateFloorPlates(dt) {
+  for (const fp of floorPlates) {
+    fp.phase += dt * 3.2;
+    if (fp.move === "horizontal") {
+      fp.x = fp.baseX + Math.sin(mapClock * (fp.speed || 1) + fp.phase * 0.25) * (fp.range || 90);
+    } else if (fp.move === "vertical") {
+      fp.y = fp.baseY + Math.sin(mapClock * (fp.speed || 1) + fp.phase * 0.25) * (fp.range || 90);
+    }
+  }
+
+  if (!player || player.respawnTimer > 0) return;
+  if (player.boostTimer > 0) player.boostTimer -= dt;
+  if (player.portalCd > 0) player.portalCd -= dt;
+  if (player.healTickCd > 0) player.healTickCd -= dt;
+  player.onPowerPlate = false;
+
+  for (const fp of floorPlates) {
+    if (fp.type === "boost") {
+      if (Math.hypot(player.x - fp.x, player.y - fp.y) < fp.r + player.radius * 0.6) {
+        if (!player.boostTimer || player.boostTimer < 0.4) {
+          SoundFX.boostPad();
+          spawnFloatingText(player.x, player.y - 34, "⚡ 極速加速！", "#4deeea", 18);
+          shockwaves.push({ x: fp.x, y: fp.y, r: 14, maxR: 75, color: "#4deeea", life: 0.28, maxLife: 0.28 });
+        }
+        player.boostTimer = 2.6;
+      }
+    } else if (fp.type === "glow") {
+      if (Math.abs(player.x - fp.x) < fp.w / 2 && Math.abs(player.y - fp.y) < fp.h / 2) {
+        player.onPowerPlate = true;
+      }
+    } else if (fp.type === "portal" && (!player.portalCd || player.portalCd <= 0)) {
+      if (Math.hypot(player.x - fp.x, player.y - fp.y) < fp.r * 0.85) {
+        const dest = floorPlates.find(p => p.type === "portal" && p.pairId === fp.pairId && p !== fp);
+        if (dest) {
+          player.x = dest.x;
+          player.y = dest.y;
+          player.portalCd = 3.0;
+          SoundFX.teleport();
+          shockwaves.push({ x: fp.x, y: fp.y, r: 12, maxR: 88, color: "#4deeea", life: 0.32, maxLife: 0.32 });
+          shockwaves.push({ x: dest.x, y: dest.y, r: 12, maxR: 96, color: "#c56cf0", life: 0.35, maxLife: 0.35 });
+          spawnBurst(dest.x, dest.y, "#e0aaff", 20, 220);
+          spawnFloatingText(dest.x, dest.y - 36, "🌀 星際瞬移！", "#e0aaff", 19);
+          break;
+        }
+      }
+    } else if (fp.type === "heal" && (!player.healTickCd || player.healTickCd <= 0)) {
+      if (Math.hypot(player.x - fp.x, player.y - fp.y) < fp.r + player.radius * 0.5 && player.hp < player.maxHp) {
+        player.hp = Math.min(player.maxHp, player.hp + 8);
+        player.healTickCd = 0.85;
+        SoundFX.pop();
+        spawnFloatingText(player.x, player.y - 32, "+8 ❤️", "#38ef7d", 17);
+      }
+    }
+  }
+}
+
+// -------------------- 9.6 第 5～10 大關每升一大關解鎖一個超炫酷專屬大絕能力！ --------------------
+function updateStagePerks(dt) {
+  if (gameMode !== "solo" || !player || player.respawnTimer > 0) return;
+  const stageNum = Math.max(1, Math.floor((Math.max(1, wave) - 1) / 5) + 1);
+
+  // 【第 5 大關起（W21+）】🌠 星空流星雨：定時從天空降下發光彩虹流星轟炸怪物！
+  if (stageNum >= 5) {
+    stagePerkState.meteorCd -= dt;
+    if (stagePerkState.meteorCd <= 0 && enemies.length > 0) {
+      stagePerkState.meteorCd = stageNum >= 8 ? 3.8 : 4.6;
+      const dropCount = stageNum >= 8 ? 3 : 2;
+      const cols = ["#ffd54f", "#ff6b9d", "#4deeea", "#c56cf0"];
+      for (let i = 0; i < dropCount; i++) {
+        const target = enemies[Math.floor(Math.random() * enemies.length)];
+        if (!target) continue;
+        meteors.push({
+          sx: target.x + 220 + Math.random() * 140,
+          sy: target.y - 340 - Math.random() * 120,
+          tx: target.x,
+          ty: target.y,
+          progress: 0,
+          speed: 1.75 + Math.random() * 0.4,
+          color: cols[(i + Math.floor(Date.now() / 300)) % cols.length],
+          dmg: 48 + stageNum * 6
+        });
+      }
+    }
+  }
+
+  // 更新墜落中的流星雨
+  for (let i = meteors.length - 1; i >= 0; i--) {
+    const m = meteors[i];
+    m.progress += dt * m.speed;
+    const cx = m.sx + (m.tx - m.sx) * Math.min(1, m.progress);
+    const cy = m.sy + (m.ty - m.sy) * Math.min(1, m.progress);
+    if (Math.random() < 0.7) {
+      particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 40, vy: -30, size: 4.5, color: m.color, life: 0.25, maxLife: 0.25, isStar: true });
+    }
+    if (m.progress >= 1) {
+      SoundFX.rocket();
+      screenShake = Math.max(screenShake, 5);
+      shockwaves.push({ x: m.tx, y: m.ty, r: 16, maxR: 130, color: m.color, life: 0.36, maxLife: 0.36 });
+      spawnBurst(m.tx, m.ty, m.color, 18, 240);
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        if (Math.hypot(e.x - m.tx, e.y - m.ty) <= 130 + e.radius) {
+          damageEnemy(e, m.dmg, m.color, "p1");
+        }
+      }
+      meteors.splice(i, 1);
+    }
+  }
+
+  // 【第 6 大關起（W26+）】⚡ 雷神護體電球：兩顆旋轉雷電光球繞身保護，自動電擊靠近怪物！
+  if (stageNum >= 6) {
+    stagePerkState.orbAngle += dt * 3.3;
+    stagePerkState.orbZapCd -= dt;
+    if (stagePerkState.orbZapCd <= 0 && enemies.length > 0) {
+      let zapped = false;
+      for (let k = 0; k < 2; k++) {
+        const ang = stagePerkState.orbAngle + k * Math.PI;
+        const ox = player.x + Math.cos(ang) * 68;
+        const oy = player.y + Math.sin(ang) * 68;
+        let nearest = null;
+        let bestD = 185;
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - ox, e.y - oy);
+          if (d < bestD) { bestD = d; nearest = e; }
+        }
+        if (nearest) {
+          lightningArcs.push({ x1: ox, y1: oy, x2: nearest.x, y2: nearest.y, color: k === 0 ? "#4deeea" : "#ffd54f", life: 0.2, maxLife: 0.2 });
+          damageEnemy(nearest, 26 + stageNum * 4, "#4deeea", "p1");
+          zapped = true;
+        }
+      }
+      if (zapped) SoundFX.lightning();
+      stagePerkState.orbZapCd = 0.62;
+    }
+  }
+
+  // 【第 7 大關起（W31+）】🌈 霓虹極光光波：每 5 秒從腳底綻放超大彩虹極光衝擊環震飛怪物！
+  if (stageNum >= 7) {
+    stagePerkState.auroraCd -= dt;
+    if (stagePerkState.auroraCd <= 0 && enemies.length > 0) {
+      stagePerkState.auroraCd = 5.2;
+      const col = `hsl(${(Date.now() / 4) % 360}, 95%, 64%)`;
+      SoundFX.laser(8);
+      shockwaves.push({ x: player.x, y: player.y, r: 22, maxR: 265, color: col, life: 0.48, maxLife: 0.48 });
+      shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 195, color: "#ffffff", life: 0.36, maxLife: 0.36 });
+      spawnFloatingText(player.x, player.y - 46, "🌈 極光衝擊！", "#4deeea", 19);
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        const dist = Math.hypot(e.x - player.x, e.y - player.y);
+        if (dist <= 265 + e.radius) {
+          const ang = Math.atan2(e.y - player.y, e.x - player.x) || 0;
+          e.x = Math.max(e.radius + 10, Math.min(WORLD_W - e.radius - 10, e.x + Math.cos(ang) * 78));
+          e.y = Math.max(e.radius + 10, Math.min(WORLD_H - e.radius - 10, e.y + Math.sin(ang) * 78));
+          damageEnemy(e, 34 + stageNum * 4, col, "p1");
+        }
+      }
+    }
+  }
+
+  // 【第 8 大關起（W36+）】🛡️ 星際能量護盾：每 7.5 秒自動充能透明雷射盾，完全擋下一次傷害！
+  if (stageNum >= 8 && !stagePerkState.shieldReady) {
+    stagePerkState.shieldCd -= dt;
+    if (stagePerkState.shieldCd <= 0) {
+      stagePerkState.shieldReady = true;
+      SoundFX.buy();
+      shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: 84, color: "#4deeea", life: 0.3, maxLife: 0.3 });
+      spawnFloatingText(player.x, player.y - 42, "🛡️ 護盾充能！", "#4deeea", 18);
+    }
+  }
+
+  // 【第 9 大關起（W41+）】🐉 龍炎追蹤飛彈更新：自動轉彎追著最近怪物轟炸！
+  for (let i = homingMissiles.length - 1; i >= 0; i--) {
+    const hm = homingMissiles[i];
+    hm.life -= dt;
+    let target = null;
+    let bestD = 520;
+    for (const e of enemies) {
+      const d = Math.hypot(e.x - hm.x, e.y - hm.y);
+      if (d < bestD) { bestD = d; target = e; }
+    }
+    if (target) {
+      const wantAng = Math.atan2(target.y - hm.y, target.x - hm.x);
+      let diff = wantAng - hm.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      hm.angle += Math.max(-dt * 7.5, Math.min(dt * 7.5, diff));
+    }
+    hm.x += Math.cos(hm.angle) * hm.speed * dt;
+    hm.y += Math.sin(hm.angle) * hm.speed * dt;
+    if (Math.random() < 0.75) {
+      particles.push({ x: hm.x, y: hm.y, vx: -Math.cos(hm.angle) * 45, vy: -Math.sin(hm.angle) * 45, size: 4, color: "#ff9f43", life: 0.24, maxLife: 0.24, isStar: true });
+    }
+    let exploded = hm.life <= 0 || hm.x < 10 || hm.x > WORLD_W - 10 || hm.y < 10 || hm.y > WORLD_H - 10;
+    for (let j = enemies.length - 1; j >= 0; j--) {
+      const e = enemies[j];
+      if (Math.hypot(e.x - hm.x, e.y - hm.y) <= e.radius + 18) {
+        exploded = true;
+        break;
+      }
+    }
+    if (exploded) {
+      SoundFX.rocket();
+      shockwaves.push({ x: hm.x, y: hm.y, r: 12, maxR: 96, color: "#ff9f43", life: 0.28, maxLife: 0.28 });
+      spawnBurst(hm.x, hm.y, "#ffd54f", 16, 220);
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        if (Math.hypot(e.x - hm.x, e.y - hm.y) <= 98 + e.radius) {
+          damageEnemy(e, hm.dmg, "#ff9f43", "p1");
+        }
+      }
+      homingMissiles.splice(i, 1);
+    }
+  }
+
+  // 【第 10 大關（W46～50）】👑 宇宙王者彩虹覺醒：腳步灑出閃耀彩虹星塵！
+  if (stageNum >= 10 && Math.hypot(player.vx || 0, player.vy || 0) > 20 && Math.random() < 0.45) {
+    particles.push({
+      x: player.x + (Math.random() - 0.5) * 18,
+      y: player.y + 14,
+      vx: (Math.random() - 0.5) * 35, vy: -18,
+      size: 4.5,
+      color: `hsl(${(Date.now() / 3 + Math.random() * 90) % 360}, 95%, 65%)`,
+      life: 0.35, maxLife: 0.35, isStar: true
+    });
+  }
 }
 
 function showPlayingUI(isVs) {
@@ -1327,6 +1709,13 @@ function startWave(waveNum) {
   const waveInStage = ((wave - 1) % 5) + 1; // 1～5
   const isBossWave = waveInStage === 5;     // 每 5 關的最後一關派大魔王守關，打贏馬上出 5 題！
 
+  // 隨關卡數動態升級發光地板板塊（第 3 關加速板、第 5 關發光能量板、第 8 關傳送陣、第 11 關移動光板＋治療陣！）
+  buildDynamicFloorPlates(wave);
+  if (stageCfg.stage >= 8) {
+    stagePerkState.shieldReady = true;
+    stagePerkState.shieldCd = 0;
+  }
+
   waveText.textContent = `第 ${wave}/50 關`;
 
   // 每過 5 關（階段 1 → 10），怪物總量逐步遞增，配合進化後的新神槍越打越過癮！
@@ -1344,7 +1733,8 @@ function startWave(waveNum) {
     spawnEnemy("boss");
     showBanner(`👑 第 ${wave} 關魔王戰！打贏挑戰 5 題進化神槍！`, 2.8);
   } else if (waveInStage === 1) {
-    showBanner(`🎵 ${stageCfg.title}｜播放《${stageCfg.music.title}》！`, 2.6);
+    const perkLabel = stageCfg.stagePerk ? `｜新能力【${stageCfg.stagePerk}】` : "";
+    showBanner(`🌟 ${stageCfg.title}${perkLabel}｜🎵《${stageCfg.music.title}》`, 3.0);
   } else {
     showBanner(`⚔️ 第 ${wave}/50 關（階段 ${stageCfg.stage}）開戰！`, 1.9);
   }
@@ -1497,22 +1887,110 @@ function spawnPickup(x, y, type) {
   });
 }
 
-// -------------------- 12. 英雄攻擊（槍類射擊 & 刀類揮斬） --------------------
+// -------------------- 12. 英雄攻擊（分級華麗雷射光束、神劍等級進化特效＆震撼音效！） --------------------
+function fireLaserBeamEffect(hero, angle, maxLen, color, beamWidth, dmg) {
+  // 計算雷射直達點（貫穿整條路徑上的怪物！）
+  let endX = hero.x + Math.cos(angle) * maxLen;
+  let endY = hero.y + Math.sin(angle) * maxLen;
+  endX = Math.max(12, Math.min(WORLD_W - 12, endX));
+  endY = Math.max(12, Math.min(WORLD_H - 12, endY));
+
+  laserBeams.push({
+    x1: hero.x + Math.cos(angle) * 18,
+    y1: hero.y + Math.sin(angle) * 18,
+    x2: endX,
+    y2: endY,
+    color,
+    width: beamWidth,
+    life: 0.16,
+    maxLife: 0.16
+  });
+
+  // 雷射路徑貫穿判定（打中整排怪物並炸出電弧星火！）
+  const lx = endX - hero.x;
+  const ly = endY - hero.y;
+  const lenSq = lx * lx + ly * ly || 1;
+  for (let j = enemies.length - 1; j >= 0; j--) {
+    const e = enemies[j];
+    const t = Math.max(0, Math.min(1, ((e.x - hero.x) * lx + (e.y - hero.y) * ly) / lenSq));
+    const px = hero.x + lx * t;
+    const py = hero.y + ly * t;
+    if (Math.hypot(e.x - px, e.y - py) <= e.radius + beamWidth + 8) {
+      damageEnemy(e, dmg, color, hero.team);
+      shockwaves.push({ x: e.x, y: e.y, r: 8, maxR: 46, color, life: 0.22, maxLife: 0.22 });
+    }
+  }
+}
+
+function triggerChainLightning(originEnemy, dmg, color, ownerTeam) {
+  let nearest = null;
+  let bestD = 260;
+  for (const other of enemies) {
+    if (other === originEnemy) continue;
+    const d = Math.hypot(other.x - originEnemy.x, other.y - originEnemy.y);
+    if (d < bestD) { bestD = d; nearest = other; }
+  }
+  if (nearest) {
+    lightningArcs.push({
+      x1: originEnemy.x, y1: originEnemy.y,
+      x2: nearest.x, y2: nearest.y,
+      color: color || "#00f2fe",
+      life: 0.18, maxLife: 0.18
+    });
+    SoundFX.lightning();
+    damageEnemy(nearest, Math.max(10, Math.round(dmg * 0.55)), "#4deeea", ownerTeam);
+  }
+}
+
 function performHeroAttack(hero) {
   if (!hero || hero.attackCd > 0 || hero.respawnTimer > 0) return;
 
   const isLocal = hero === player;
+  const powerBoost = hero.onPowerPlate ? 1.25 : 1.0; // 站在發光能量地板板塊上火力 +25%！
+  const stageTier = Math.max(1, Math.floor((Math.max(1, wave) - 1) / 5) + 1);
+
+  // 【第 9 大關起（W41+）】🐉 每攻擊 3 次自動加碼發射一顆「龍炎追蹤星彈」！
+  if (isLocal && gameMode === "solo" && stageTier >= 9) {
+    stagePerkState.attackCount = (stagePerkState.attackCount || 0) + 1;
+    if (stagePerkState.attackCount % 3 === 0) {
+      homingMissiles.push({
+        x: hero.x + Math.cos(hero.angle) * 20,
+        y: hero.y + Math.sin(hero.angle) * 20,
+        angle: hero.angle + (Math.random() - 0.5) * 0.4,
+        speed: 440,
+        dmg: 62 + stageTier * 6,
+        life: 2.6
+      });
+    }
+  }
+
   if (hero.activeSlot === "gun") {
     const gun = getGunById(hero.gunId);
+    const gunIdx = Math.max(0, GUN_WEAPONS.findIndex(w => w.id === gun.id));
+    const gunTier = Math.max(stageTier, Math.floor(gunIdx / 2.5) + 1);
+    const hasLaserFx = wave >= 5 || gun.shape === "laser" || gun.shape === "railgun" || gun.shape === "tesla" || gun.shape === "prism" || gun.shape === "king_cannon";
     hero.attackCd = gun.cooldown;
-    hero.muzzleFlash = 0.09; // 觸發開火槍口閃光特效！
+    hero.muzzleFlash = 0.11;
 
     if (isLocal) {
-      if (gun.id === "rainbow_shotgun") SoundFX.shotgun();
-      else if (gun.id === "lightning_laser") SoundFX.laser();
-      else if (gun.id === "candy_bazooka") SoundFX.rocket();
-      else SoundFX.shoot();
-      screenShake = Math.max(screenShake, gun.splash > 0 ? 7 : 2.2);
+      if (hasLaserFx) SoundFX.laser(gunTier);
+      else if (gun.id === "rainbow_shotgun" || gun.pellets >= 4) SoundFX.shotgun();
+      else if (gun.splash > 0) SoundFX.rocket();
+      else SoundFX.shoot(wave >= 3 ? Math.max(3, gunTier) : 1);
+      screenShake = Math.max(screenShake, gun.splash > 0 ? 7 : (hasLaserFx ? 3.5 : 2.2));
+    }
+
+    // 第 5 關起或雷射類名槍：同步射出超帥貫穿發光雷射光柱！
+    if (hasLaserFx) {
+      const beamColor = gunTier >= 8 ? `hsl(${(Date.now() / 4) % 360}, 95%, 62%)` : (gun.color || "#00f2fe");
+      const beamLen = 360 + Math.min(340, gunTier * 36);
+      const beamW = 5 + Math.min(9, Math.floor(gunTier * 0.9));
+      fireLaserBeamEffect(hero, hero.angle, beamLen, beamColor, beamW, Math.round(gun.damage * 0.45 * powerBoost));
+      if (gunTier >= 7) {
+        // 高階王者神槍：加碼雙軌斜向極光雷射！
+        fireLaserBeamEffect(hero, hero.angle - 0.14, beamLen * 0.82, "#ff6b9d", beamW * 0.7, Math.round(gun.damage * 0.3));
+        fireLaserBeamEffect(hero, hero.angle + 0.14, beamLen * 0.82, "#ffd54f", beamW * 0.7, Math.round(gun.damage * 0.3));
+      }
     }
 
     const rainbowColors = ["#ff6b9d", "#ffd54f", "#74ee15", "#4deeea", "#a29bfe"];
@@ -1521,8 +1999,8 @@ function performHeroAttack(hero) {
         ? (Math.random() - 0.5) * gun.spread
         : -gun.spread / 2 + (gun.spread / (gun.pellets - 1)) * i;
       const ang = hero.angle + offset;
-      const bColor = (gun.id === "rainbow_shotgun" || gun.id === "unicorn_blaster" || gun.id === "aurora_prism" || gun.id === "cosmic_king_cannon")
-        ? rainbowColors[i % rainbowColors.length] : gun.color;
+      const bColor = (wave >= 5 || gun.id === "rainbow_shotgun" || gun.id === "unicorn_blaster" || gun.id === "aurora_prism" || gun.id === "cosmic_king_cannon")
+        ? rainbowColors[(i + Math.floor(Date.now() / 120)) % rainbowColors.length] : gun.color;
 
       bullets.push({
         owner: hero.team,
@@ -1531,33 +2009,60 @@ function performHeroAttack(hero) {
         vx: Math.cos(ang) * gun.speed,
         vy: Math.sin(ang) * gun.speed,
         radius: gun.bulletRadius + 3,
-        damage: Math.round(gun.damage * 1.15 * (hero.dmgMult || 1)),
+        damage: Math.round(gun.damage * 1.15 * (hero.dmgMult || 1) * powerBoost),
         color: bColor,
         pierceLeft: gun.pierce,
         splash: gun.splash,
         slow: !!gun.slow,
+        hasTrail: wave >= 3 || gunTier >= 2,
+        chainLightning: wave >= 11 || gun.shape === "tesla" || gun.shape === "laser",
         hitIds: new Set(),
         life: 1.7
       });
     }
   } else {
     const melee = getMeleeById(hero.meleeId);
+    const meleeIdx = Math.max(0, MELEE_WEAPONS.findIndex(w => w.id === melee.id));
+    // 神劍分等級視覺與威力（結合關卡進度與神劍本身階級，Lv.1～Lv.10 越後面越華麗！）
+    const swordTier = Math.max(stageTier, Math.floor(meleeIdx / 2.5) + 1);
+    const visualTier = Math.max(swordTier, wave >= 5 ? 3 : (wave >= 3 ? 2 : 1));
     hero.attackCd = melee.cooldown;
     if (isLocal) {
-      SoundFX.slash();
-      screenShake = Math.max(screenShake, 3.8);
+      SoundFX.slash(visualTier);
+      screenShake = Math.max(screenShake, 3.5 + Math.min(4.5, visualTier * 0.5));
     }
 
     slashEffects.push({
       x: hero.x,
       y: hero.y,
       angle: hero.angle,
-      range: melee.range,
+      range: melee.range + Math.min(34, (visualTier - 1) * 4),
       arc: melee.arc,
-      color: melee.color,
-      life: 0.18,
-      maxLife: 0.18
+      color: visualTier >= 7 ? `hsl(${(Date.now() / 4) % 360}, 95%, 65%)` : melee.color,
+      tier: visualTier,
+      life: 0.22,
+      maxLife: 0.22
     });
+
+    // 第 3 關起：揮劍噴出炫彩星光粒子！
+    if (visualTier >= 2) {
+      spawnBurst(hero.x + Math.cos(hero.angle) * (melee.range * 0.6), hero.y + Math.sin(hero.angle) * (melee.range * 0.6), melee.color, 6 + visualTier, 190);
+    }
+
+    // 第 5 關起（或高階光劍）：拿劍揮斬瞬間同時劈出「雷射光劍光柱＋地面震盪衝擊波環」！
+    if (visualTier >= 3) {
+      const swordLaserCol = visualTier >= 7 ? `hsl(${(Date.now() / 3) % 360}, 95%, 64%)` : (melee.color || "#00f2fe");
+      fireLaserBeamEffect(hero, hero.angle, 290 + visualTier * 34, swordLaserCol, 6 + Math.min(8, visualTier), Math.round(melee.damage * 0.55 * powerBoost));
+      shockwaves.push({
+        x: hero.x,
+        y: hero.y,
+        r: 18,
+        maxR: melee.range + 26 + visualTier * 6,
+        color: swordLaserCol,
+        life: 0.26,
+        maxLife: 0.26
+      });
+    }
 
     // 1. 砍中場上怪物
     for (let j = enemies.length - 1; j >= 0; j--) {
@@ -1565,13 +2070,15 @@ function performHeroAttack(hero) {
       const dx = e.x - hero.x;
       const dy = e.y - hero.y;
       const dist = Math.hypot(dx, dy);
-      if (dist <= melee.range + e.radius) {
+      if (dist <= melee.range + 16 + e.radius) {
         let diff = Math.atan2(dy, dx) - hero.angle;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        if (Math.abs(diff) <= melee.arc / 2 + 0.25) {
-          damageEnemy(e, Math.round(melee.damage * (hero.dmgMult || 1)), melee.color, hero.team);
-          const push = e.type === "boss" ? 10 : 36;
+        if (Math.abs(diff) <= melee.arc / 2 + 0.30) {
+          const hitDmg = Math.round(melee.damage * (hero.dmgMult || 1) * powerBoost);
+          damageEnemy(e, hitDmg, melee.color, hero.team);
+          if (visualTier >= 4) triggerChainLightning(e, hitDmg, melee.color, hero.team);
+          const push = e.type === "boss" ? 12 : 42;
           e.x += (dx / (dist || 1)) * push;
           e.y += (dy / (dist || 1)) * push;
           if (melee.slowEffect) e.slowTimer = 3.0;
@@ -1602,7 +2109,7 @@ function performHeroAttack(hero) {
     let deflected = 0;
     for (let i = enemyBullets.length - 1; i >= 0; i--) {
       const eb = enemyBullets[i];
-      if (Math.hypot(eb.x - hero.x, eb.y - hero.y) <= melee.range + 16) {
+      if (Math.hypot(eb.x - hero.x, eb.y - hero.y) <= melee.range + 20) {
         spawnBurst(eb.x, eb.y, "#4deeea", 8, 160);
         enemyBullets.splice(i, 1);
         deflected++;
@@ -1610,7 +2117,7 @@ function performHeroAttack(hero) {
     }
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
-      if (b.owner !== hero.team && Math.hypot(b.x - hero.x, b.y - hero.y) <= melee.range + 16) {
+      if (b.owner !== hero.team && Math.hypot(b.x - hero.x, b.y - hero.y) <= melee.range + 20) {
         spawnBurst(b.x, b.y, "#4deeea", 8, 160);
         bullets.splice(i, 1);
         deflected++;
@@ -1622,27 +2129,30 @@ function performHeroAttack(hero) {
       if (gameMode === "solo") score += deflected * 30;
     }
 
-    // 4. 高階神劍劍氣波（烈焰龍紋太刀 1 道、彩虹星河神劍 3 道！）
-    if (melee.waveCount > 0) {
-      const count = melee.waveCount;
-      const spread = 0.34;
+    // 4. 分級神劍雷射劍氣波（第 5 關起保底自動發射 1 道，越高級最多 5 道彩虹劍氣齊發！）
+    const effectiveWaves = Math.max(melee.waveCount || 0, wave >= 5 ? Math.min(4, Math.floor(wave / 5)) : 0);
+    if (effectiveWaves > 0) {
+      const count = Math.min(5, effectiveWaves);
+      const spread = 0.26 + count * 0.06;
+      const rainbowCols = ["#4deeea", "#ff6b9d", "#ffd54f", "#74ee15", "#c56cf0"];
       for (let w = 0; w < count; w++) {
         const ang = count === 1 ? hero.angle : hero.angle - spread + (spread * 2 / (count - 1)) * w;
         bullets.push({
           owner: hero.team,
           x: hero.x + Math.cos(ang) * 28,
           y: hero.y + Math.sin(ang) * 28,
-          vx: Math.cos(ang) * 640,
-          vy: Math.sin(ang) * 640,
-          radius: 16,
-          damage: count > 1 ? 46 : 40,
-          color: melee.color,
+          vx: Math.cos(ang) * 680,
+          vy: Math.sin(ang) * 680,
+          radius: 17 + Math.min(8, visualTier),
+          damage: Math.round((36 + visualTier * 4) * powerBoost),
+          color: count >= 3 ? rainbowCols[w % rainbowCols.length] : melee.color,
           pierceLeft: 4,
           splash: 0,
           isWave: true,
+          hasTrail: true,
           angle: ang,
           hitIds: new Set(),
-          life: 0.68
+          life: 0.72
         });
       }
     }
@@ -1658,6 +2168,10 @@ function damageEnemy(enemy, dmg, color, attackerTeam = "p1") {
   if (enemy.hp <= 0) {
     SoundFX.pop();
     spawnBurst(enemy.x, enemy.y, enemy.color, enemy.type === "boss" ? 40 : 18, enemy.type === "boss" ? 320 : 220);
+    // 【第 10 大關】👑 王者彩虹覺醒：打敗怪物綻放華麗彩色煙火衝擊波！
+    if (gameMode === "solo" && wave >= 46) {
+      shockwaves.push({ x: enemy.x, y: enemy.y, r: 10, maxR: 92, color: `hsl(${(Date.now() / 3) % 360}, 95%, 65%)`, life: 0.32, maxLife: 0.32 });
+    }
 
     if (gameMode === "solo") {
       combo++;
@@ -1702,6 +2216,26 @@ function damageEnemy(enemy, dmg, color, attackerTeam = "p1") {
 // 英雄受傷（雙人模式 HP 歸零不會血腥死亡，而是變「泡泡保護罩重生」並掉出 2 把金鑰匙！）
 function hurtHero(hero, amount, attackerTeam = null) {
   if (!hero || hero.invulnTime > 0 || hero.dashTime > 0 || hero.respawnTimer > 0 || hero.starPowerTime > 0) return;
+
+  // 【第 8 大關起（W36+）】🛡️ 星際能量護盾：完整擋下一次傷害並將貼身怪物彈飛！
+  if (hero === player && gameMode === "solo" && wave >= 36 && stagePerkState.shieldReady) {
+    stagePerkState.shieldReady = false;
+    stagePerkState.shieldCd = 7.5;
+    hero.invulnTime = 0.9;
+    SoundFX.deflect();
+    shockwaves.push({ x: hero.x, y: hero.y, r: 18, maxR: 135, color: "#4deeea", life: 0.35, maxLife: 0.35 });
+    spawnBurst(hero.x, hero.y, "#4deeea", 22, 260);
+    spawnFloatingText(hero.x, hero.y - 42, "🛡️ 護盾擋下！", "#4deeea", 20);
+    for (const e of enemies) {
+      const d = Math.hypot(e.x - hero.x, e.y - hero.y);
+      if (d < e.radius + hero.radius + 140) {
+        const ang = Math.atan2(e.y - hero.y, e.x - hero.x) || 0;
+        e.x = Math.max(e.radius + 10, Math.min(WORLD_W - e.radius - 10, e.x + Math.cos(ang) * 150));
+        e.y = Math.max(e.radius + 10, Math.min(WORLD_H - e.radius - 10, e.y + Math.sin(ang) * 150));
+      }
+    }
+    return;
+  }
 
   hero.hp = Math.max(0, hero.hp - amount);
   hero.invulnTime = 1.25; // 受傷後給 1.25 秒無敵閃爍保護，絕對不會瞬間連續掉血！
@@ -1791,8 +2325,8 @@ function computeSmartAimAngle(hero, moveX, moveY) {
     return Math.atan2(closestClose.y - hero.y, closestClose.x - hero.x);
   }
 
-  // 如果是電腦滑鼠操作且沒啟用觸控搖桿：保留滑鼠方向，並對準心附近的怪物微幅吸附超好打！
-  if (!touchEnabled && !joyState.active && !touchFiring) {
+  // 如果是電腦滑鼠操作且沒有拖曳搖桿或按觸控開火：保留滑鼠方向，並對準心附近的怪物微幅吸附超好打！
+  if (!isTouchDevice && !joyState.active && !touchFiring) {
     const rawAng = Math.atan2(mouse.y + camera.y - hero.y, mouse.x + camera.x - hero.x);
     let assistTarget = null;
     let bestDiff = 0.28; // 約 ±16 度內的怪物自動微調瞄準
@@ -1876,6 +2410,7 @@ function stepHeroMovement(hero, moveX, moveY, dt, map) {
   }
 
   let spd = hero.speed;
+  if (hero.boostTimer > 0) spd *= 1.42; // 踩到發光加速板塊極速飆升！
   if (hero.starPowerTime > 0) spd *= 1.38;
   if (hero.slowTimer > 0) spd *= 0.52;
   if (map.hasLava && Math.hypot(hero.x - WORLD_W / 2, hero.y - WORLD_H / 2) < 120) spd *= 0.72;
@@ -1965,8 +2500,10 @@ function updateGame(dt) {
   }
 
   // ---- 以下由單人模式 或 雙人房主（P1）執行完整物理與判定 ----
-  // 每幀驅動會移動的動態障礙物！
+  // 每幀驅動會移動的動態障礙物＋發光互動地板板塊＋第 5～10 大關專屬炫酷能力！
   updateDynamicObstacles(dt);
+  updateFloorPlates(dt);
+  updateStagePerks(dt);
 
   player.gunId = saveData.equippedGun;
   player.meleeId = saveData.equippedMelee;
@@ -2038,6 +2575,18 @@ function updateGame(dt) {
     b.y += b.vy * dt;
     b.life -= dt;
 
+    // 第 3 關起子彈與劍氣附帶炫彩彗星光尾粒子！
+    if (b.hasTrail && Math.random() < 0.45) {
+      particles.push({
+        x: b.x + (Math.random() - 0.5) * 6,
+        y: b.y + (Math.random() - 0.5) * 6,
+        vx: -b.vx * 0.08, vy: -b.vy * 0.08,
+        size: b.isWave ? 4.5 : 3.2,
+        color: b.color,
+        life: 0.22, maxLife: 0.22, isStar: true
+      });
+    }
+
     const hitWall = b.x < 0 || b.x > WORLD_W || b.y < 0 || b.y > WORLD_H || (!b.isWave && pointHitsObstacle(b.x, b.y, b.radius * 0.6));
     if (hitWall || b.life <= 0) {
       if (b.splash > 0) triggerSplashExplosion(b);
@@ -2087,6 +2636,9 @@ function updateGame(dt) {
         } else {
           if (b.slow) e.slowTimer = 2.6;
           damageEnemy(e, b.damage, b.color, b.owner);
+          if (b.chainLightning && Math.random() < 0.45) {
+            triggerChainLightning(e, b.damage, b.color, b.owner);
+          }
           if (b.pierceLeft > 0) b.pierceLeft--;
           else { bullets.splice(i, 1); removed = true; break; }
         }
@@ -2346,6 +2898,20 @@ function updateParticlesOnly(dt) {
   for (let i = slashEffects.length - 1; i >= 0; i--) {
     slashEffects[i].life -= dt;
     if (slashEffects[i].life <= 0) slashEffects.splice(i, 1);
+  }
+  for (let i = laserBeams.length - 1; i >= 0; i--) {
+    laserBeams[i].life -= dt;
+    if (laserBeams[i].life <= 0) laserBeams.splice(i, 1);
+  }
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.life -= dt;
+    sw.r = sw.maxR * (1 - Math.max(0, sw.life / sw.maxLife));
+    if (sw.life <= 0) shockwaves.splice(i, 1);
+  }
+  for (let i = lightningArcs.length - 1; i >= 0; i--) {
+    lightningArcs[i].life -= dt;
+    if (lightningArcs[i].life <= 0) lightningArcs.splice(i, 1);
   }
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
     const ft = floatingTexts[i];
@@ -2651,10 +3217,11 @@ const QuizController = {
     updateHudWeaponSlots();
     mapBadgeText.textContent = `${nextMap.icon} ${nextMap.name}`;
 
-    // 顯示超酷炫武器進化、新場景與新歌慶祝面板（極簡大字＋國字旁注音！）
+    // 顯示超酷炫武器進化、新場景、每大關專屬炫酷新能力與新歌慶祝面板（極簡大字＋國字旁注音！）
     const newGun = getGunById(nextStage.gunId);
     setZyText("evolveStageHeading", `第 ${nextStage.stage} 大關・${nextMap.icon} ${nextMap.name}`);
     setZyText("evolveGunName", `${newGun.icon} ${newGun.name}`);
+    setZyText("evolvePerkBadge", `✨ 新能力：${nextStage.stagePerk || "⚡ 火力覺醒"}`);
     setZyText("evolveMusicBadge", `🎵 新歌：${nextStage.music.title}`);
     setZyText("evolveMonsterBadge", `👾 怪物變多囉，上吧！`);
 
@@ -2839,6 +3406,12 @@ function updateHudNumbers() {
 
   const dashRatio = player.dashCd <= 0 ? 1 : 1 - player.dashCd / player.dashMaxCd;
   dashBarFill.style.width = `${Math.max(0, Math.min(100, dashRatio * 100))}%`;
+
+  // 近怪閃光提醒：怪物靠近主角且正拿著槍時，讓「⚔️ 換劍」按鈕金色發光跳動，提醒小朋友一指秒切近戰揮劍！
+  const hasNearEnemy = player.activeSlot === "gun" && enemies.some(e => Math.hypot(e.x - player.x, e.y - player.y) < 165);
+  const switchBtn = document.getElementById("btnTouchSwitch");
+  if (switchBtn) switchBtn.classList.toggle("near-enemy-pulse", hasNearEnemy);
+  slotMelee.classList.toggle("near-enemy-pulse", hasNearEnemy);
 }
 
 // -------------------- 16. 畫面繪製（Render） --------------------
@@ -2904,6 +3477,47 @@ function drawHero(hero, labelText) {
     ctx.textAlign = "center";
     ctx.fillStyle = hero.team === "p1" ? "#64d2ff" : "#ff85b3";
     ctx.fillText(labelText, 0, -hero.radius - 18);
+  }
+
+  // 【第 10 大關】👑 王者彩虹光環（環繞小英雄閃閃發光！）
+  if (hero === player && gameMode === "solo" && wave >= 46) {
+    const hue = (Date.now() / 5) % 360;
+    ctx.save();
+    ctx.strokeStyle = `hsl(${hue}, 95%, 65%)`;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([12, 8]);
+    ctx.rotate(Date.now() * 0.003);
+    ctx.beginPath(); ctx.arc(0, 0, hero.radius + 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // 【第 8 大關起】🛡️ 星際能量透明護盾光罩！
+  if (hero === player && gameMode === "solo" && wave >= 36 && stagePerkState.shieldReady) {
+    const p = 0.65 + 0.35 * Math.sin(Date.now() * 0.008);
+    ctx.save();
+    ctx.fillStyle = `rgba(77, 238, 234, ${0.14 + p * 0.1})`;
+    ctx.strokeStyle = `rgba(140, 250, 255, ${0.65 + p * 0.35})`;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, 0, hero.radius + 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 【第 6 大關起】⚡ 雷神護體電球（兩顆發光電漿球繞著小英雄公轉！）
+  if (hero === player && gameMode === "solo" && wave >= 26) {
+    for (let k = 0; k < 2; k++) {
+      const ang = stagePerkState.orbAngle + k * Math.PI;
+      const ox = Math.cos(ang) * 68;
+      const oy = Math.sin(ang) * 68;
+      ctx.save();
+      ctx.fillStyle = k === 0 ? "rgba(77, 238, 234, 0.35)" : "rgba(255, 213, 79, 0.35)";
+      ctx.beginPath(); ctx.arc(ox, oy, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = k === 0 ? "#4deeea" : "#ffd54f";
+      ctx.beginPath(); ctx.arc(ox, oy, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(ox - 2, oy - 2, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   }
 
   // 使用共用「立體站姿小英雄拿著槍」模型繪製（可穿不同風格服裝＋戴棒球帽／魔法帽／皇冠／翅膀！）
@@ -3435,6 +4049,66 @@ function renderGame() {
   ctx.lineWidth = 8;
   ctx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
 
+  // 繪製隨關卡進化的「動態發光地板板塊」（高對比超顯眼霓虹標記，一眼就看出要去踩／吃補給！）
+  for (const fp of floorPlates) {
+    const pulse = 0.55 + 0.45 * Math.sin(fp.phase);
+    ctx.save();
+    ctx.translate(fp.x, fp.y);
+    if (fp.type === "glow") {
+      // 高亮霓虹律動發光能量磚（站上去加攻！）
+      ctx.fillStyle = `hsla(${fp.hue}, 98%, 58%, ${0.26 + pulse * 0.26})`;
+      ctx.strokeStyle = `hsla(${fp.hue}, 100%, 78%, ${0.75 + pulse * 0.25})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-fp.w / 2, -fp.h / 2, fp.w, fp.h, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = `hsla(${fp.hue}, 100%, 92%, ${0.38 + pulse * 0.35})`;
+      ctx.beginPath(); ctx.roundRect(-fp.w / 4, -fp.h / 4, fp.w / 2, fp.h / 2, 8); ctx.fill();
+      ctx.font = '900 13px "Microsoft JhengHei", sans-serif'; ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff"; ctx.fillText("✨ 加攻", 0, fp.h / 2 - 10);
+    } else if (fp.type === "boost") {
+      // 超顯眼發光極速加速板塊（雙層螢光外環＋清晰標記！）
+      ctx.strokeStyle = `rgba(0, 245, 255, ${0.45 + pulse * 0.45})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, fp.r + 6 + pulse * 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(0, 229, 255, ${0.36 + pulse * 0.26})`;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, fp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = "26px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("⚡", 0, -5);
+      ctx.font = '900 12px "Microsoft JhengHei", sans-serif'; ctx.fillStyle = "#ffffff";
+      ctx.fillText("加速", 0, 19);
+    } else if (fp.type === "portal") {
+      // 旋轉發光星際傳送光門
+      ctx.save();
+      ctx.rotate(fp.phase * 0.8);
+      ctx.fillStyle = "rgba(197, 108, 240, 0.42)";
+      ctx.strokeStyle = fp.color || "#00f5ff";
+      ctx.lineWidth = 5;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.arc(0, 0, fp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(0, 0, 11 + pulse * 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.font = '900 12px "Microsoft JhengHei", sans-serif'; ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff"; ctx.fillText("🌀 傳送", 0, fp.r + 14);
+    } else if (fp.type === "heal") {
+      // 超顯眼螢光翠綠「補血補給區」（雙重呼吸光圈＋白色高亮描邊！）
+      ctx.strokeStyle = `rgba(0, 255, 136, ${0.5 + pulse * 0.5})`;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, fp.r + 7 + pulse * 6, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(0, 255, 136, ${0.42 + pulse * 0.28})`;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, fp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = "28px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("💚", 0, -6);
+      ctx.font = '900 13px "Microsoft JhengHei", sans-serif'; ctx.fillStyle = "#ffffff";
+      ctx.fillText("補血", 0, 19);
+    }
+    ctx.restore();
+  }
+
   // 先繪製動態障礙物的滑行軌道提示線，讓畫面動態層次更豐富！
   for (const obs of activeObstacles) {
     if (obs.move === "horizontal") {
@@ -3495,17 +4169,58 @@ function renderGame() {
 
   if (!player) { ctx.restore(); return; }
 
+  // 高對比超顯眼補給道具（金鑰匙／補血愛心／無敵星星：呼吸霓虹外圈＋亮白描邊＋清楚標示，一眼就知道要去吃！）
   for (const p of pickups) {
-    const oy = Math.sin(p.bob) * 5;
-    ctx.fillStyle = p.type === "key" ? "rgba(255, 213, 79, 0.35)" : "rgba(255, 107, 157, 0.35)";
-    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 20, 0, Math.PI * 2); ctx.fill();
-    ctx.font = "25px sans-serif";
+    const oy = Math.sin(p.bob) * 6;
+    const pulse = 0.5 + 0.5 * Math.sin(p.bob * 1.4);
+    const cfg = p.type === "key"
+      ? { bg: "rgba(255, 215, 0, 0.88)", ring: "#fff176", glow: "rgba(255, 230, 0, 0.55)", icon: "🔑", tag: "鑰匙", tagBg: "#b87400" }
+      : p.type === "heart"
+        ? { bg: "rgba(255, 46, 99, 0.90)", ring: "#ff9ebb", glow: "rgba(255, 46, 99, 0.60)", icon: "❤️", tag: "補血!", tagBg: "#c70039" }
+        : { bg: "rgba(0, 230, 255, 0.90)", ring: "#fff59d", glow: "rgba(0, 245, 255, 0.65)", icon: "⭐", tag: "無敵!", tagBg: "#0077b6" };
+
+    ctx.save();
+    // 地面投影陰影
+    ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 18, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 呼吸擴散亮色外光環（遠遠就能一眼看到！）
+    ctx.strokeStyle = cfg.ring;
+    ctx.lineWidth = 3.5;
+    ctx.globalAlpha = 0.45 + pulse * 0.55;
+    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 28 + pulse * 9, 0, Math.PI * 2); ctx.stroke();
+
+    // 高飽和發光圓球底座＋亮白外框
+    ctx.globalAlpha = 1;
+    const g = ctx.createRadialGradient(p.x, p.y + oy, 4, p.x, p.y + oy, 30);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.55, cfg.bg);
+    g.addColorStop(1, cfg.glow);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 25, 0, Math.PI * 2); ctx.stroke();
+
+    // 超大補給圖示
+    ctx.font = "28px sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(p.type === "key" ? "🔑" : p.type === "heart" ? "❤️" : "⭐", p.x, p.y + oy);
+    ctx.fillText(cfg.icon, p.x, p.y + oy + 1);
+
+    // 底部高對比亮字標籤（補血!／無敵!／鑰匙）
+    ctx.font = '900 12px "Microsoft JhengHei", sans-serif';
+    const tw = ctx.measureText(cfg.tag).width + 12;
+    ctx.fillStyle = cfg.tagBg;
+    ctx.beginPath(); ctx.roundRect(p.x - tw / 2, p.y + oy + 22, tw, 18, 9); ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(cfg.tag, p.x, p.y + oy + 31);
+    ctx.restore();
   }
 
   for (const s of slashEffects) {
     const alpha = Math.max(0, s.life / (s.maxLife || 1));
+    const tier = s.tier || 1;
     ctx.save();
     ctx.translate(s.x, s.y);
     ctx.beginPath();
@@ -3513,13 +4228,83 @@ function renderGame() {
     ctx.arc(0, 0, s.range, s.angle - s.arc / 2, s.angle + s.arc / 2);
     ctx.closePath();
     ctx.fillStyle = s.color;
-    ctx.globalAlpha = alpha * 0.42;
+    ctx.globalAlpha = alpha * (0.38 + Math.min(0.24, tier * 0.03));
     ctx.fill();
+    // 外層華麗霓虹刀光（高級劍雙層發光刀刃！）
+    ctx.beginPath();
+    ctx.arc(0, 0, s.range, s.angle - s.arc / 2, s.angle + s.arc / 2);
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 10 + Math.min(10, tier * 1.4);
+    ctx.globalAlpha = alpha * 0.55;
+    ctx.stroke();
     ctx.beginPath();
     ctx.arc(0, 0, s.range, s.angle - s.arc / 2, s.angle + s.arc / 2);
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 6;
-    ctx.globalAlpha = alpha * 0.9;
+    ctx.lineWidth = 5;
+    ctx.globalAlpha = alpha * 0.95;
+    ctx.stroke();
+    if (tier >= 3) {
+      ctx.beginPath();
+      ctx.arc(0, 0, s.range * 0.72, s.angle - s.arc / 2.2, s.angle + s.arc / 2.2);
+      ctx.strokeStyle = "#ffd54f";
+      ctx.lineWidth = 3.5;
+      ctx.globalAlpha = alpha * 0.75;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 繪製華麗擴散衝擊波環（雷射命中／神劍重斬／加速板觸發！）
+  for (const sw of shockwaves) {
+    const alpha = Math.max(0, sw.life / (sw.maxLife || 1));
+    ctx.save();
+    ctx.strokeStyle = sw.color;
+    ctx.lineWidth = 5 * alpha + 1.5;
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 繪製貫穿螢幕的高能霓虹雷射光柱（槍枝＆神劍第 5 關起超炫登場！）
+  for (const lb of laserBeams) {
+    const alpha = Math.max(0, lb.life / (lb.maxLife || 1));
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = lb.color;
+    ctx.lineWidth = lb.width * 2.5 * alpha;
+    ctx.globalAlpha = alpha * 0.42;
+    ctx.beginPath(); ctx.moveTo(lb.x1, lb.y1); ctx.lineTo(lb.x2, lb.y2); ctx.stroke();
+    ctx.strokeStyle = lb.color;
+    ctx.lineWidth = lb.width * 1.25 * alpha;
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.beginPath(); ctx.moveTo(lb.x1, lb.y1); ctx.lineTo(lb.x2, lb.y2); ctx.stroke();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.max(2, lb.width * 0.55 * alpha);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath(); ctx.moveTo(lb.x1, lb.y1); ctx.lineTo(lb.x2, lb.y2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 繪製噼哩啪啦鋸齒連鎖閃電電弧！
+  for (const arc of lightningArcs) {
+    const alpha = Math.max(0, arc.life / (arc.maxLife || 1));
+    ctx.save();
+    ctx.strokeStyle = arc.color;
+    ctx.lineWidth = 5;
+    ctx.globalAlpha = alpha * 0.7;
+    ctx.beginPath();
+    ctx.moveTo(arc.x1, arc.y1);
+    for (let s = 1; s <= 4; s++) {
+      const t = s / 5;
+      const mx = arc.x1 + (arc.x2 - arc.x1) * t + (Math.random() - 0.5) * 28;
+      const my = arc.y1 + (arc.y2 - arc.y1) * t + (Math.random() - 0.5) * 28;
+      ctx.lineTo(mx, my);
+    }
+    ctx.lineTo(arc.x2, arc.y2);
+    ctx.stroke();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = alpha;
     ctx.stroke();
     ctx.restore();
   }
@@ -3557,6 +4342,43 @@ function renderGame() {
       ctx.beginPath(); ctx.arc(b.x - b.radius * 0.28, b.y - b.radius * 0.28, b.radius * 0.38, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+  }
+
+  // 繪製【第 5 大關起】🌠 天空墜落彩虹流星雨＋地面落點警示光圈！
+  for (const m of meteors) {
+    const p = Math.min(1, m.progress);
+    const cx = m.sx + (m.tx - m.sx) * p;
+    const cy = m.sy + (m.ty - m.sy) * p;
+    ctx.save();
+    // 地面預告光圈
+    ctx.strokeStyle = m.color;
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.arc(m.tx, m.ty, 36 * (1 - p * 0.45), 0, Math.PI * 2); ctx.stroke();
+    // 流星發光尾巴＋星核
+    ctx.globalAlpha = 0.92;
+    ctx.strokeStyle = m.color;
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - (m.tx - m.sx) * 0.18, cy - (m.ty - m.sy) * 0.18); ctx.stroke();
+    drawStar(cx, cy, 5, 16, 7, "#ffffff");
+    ctx.restore();
+  }
+
+  // 繪製【第 9 大關起】🐉 龍炎追蹤星彈！
+  for (const hm of homingMissiles) {
+    ctx.save();
+    ctx.translate(hm.x, hm.y);
+    ctx.rotate(hm.angle);
+    ctx.fillStyle = "rgba(255, 159, 67, 0.4)";
+    ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ff4757";
+    ctx.beginPath();
+    ctx.moveTo(16, 0); ctx.lineTo(-10, -9); ctx.lineTo(-5, 0); ctx.lineTo(-10, 9); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ffd54f";
+    ctx.beginPath(); ctx.arc(4, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 
   for (const eb of enemyBullets) {
@@ -3605,10 +4427,11 @@ function switchWeapon(slot) {
 window.addEventListener("keydown", e => {
   keysPressed[e.code] = true;
   if (gameState === "playing") {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
     if (e.code === "Digit1") switchWeapon("gun");
     if (e.code === "Digit2") switchWeapon("melee");
     if (e.code === "KeyQ") switchWeapon(player.activeSlot === "gun" ? "melee" : "gun");
-    if (e.code === "Space") { e.preventDefault(); triggerDash(); }
+    if (e.code === "Space") triggerDash();
     if (e.code === "Escape" && gameMode === "solo") togglePause();
   } else if (gameState === "paused" && e.code === "Escape") {
     togglePause();
@@ -3626,12 +4449,13 @@ canvas.addEventListener("mousedown", e => {
 window.addEventListener("mouseup", e => { if (e.button === 0) mouse.down = false; });
 canvas.addEventListener("contextmenu", e => e.preventDefault());
 
-// ---- 手機／iPad 虛擬搖桿觸控處理 ----
+// ---- 跨裝置 360° 虛擬搖桿（同時支援手機／iPad 手指觸控＋電腦滑鼠按住拖曳上下左右自由移動！） ----
 const joystickZone = document.getElementById("joystickZone");
 const joystickKnob = document.getElementById("joystickKnob");
 
 function handleJoyMove(clientX, clientY) {
-  const rect = joystickZone.getBoundingClientRect();
+  const base = joystickZone.querySelector(".joystick-base") || joystickZone;
+  const rect = base.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
   const maxR = 46;
@@ -3647,8 +4471,18 @@ function handleJoyMove(clientX, clientY) {
   joyState.dy = dy / maxR;
 }
 
+function resetJoyVisual() {
+  joyState.active = false;
+  joyState.id = null;
+  joyState.mouseActive = false;
+  joyState.dx = 0;
+  joyState.dy = 0;
+  joystickKnob.style.transform = "translate(0px, 0px)";
+}
+
 joystickZone.addEventListener("touchstart", e => {
   e.preventDefault();
+  e.stopPropagation();
   SoundFX.init();
   const t = e.changedTouches[0];
   joyState.active = true;
@@ -3665,38 +4499,57 @@ joystickZone.addEventListener("touchmove", e => {
 
 function endJoy(e) {
   for (const t of e.changedTouches) {
-    if (t.identifier === joyState.id) {
-      joyState.active = false;
-      joyState.id = null;
-      joyState.dx = 0;
-      joyState.dy = 0;
-      joystickKnob.style.transform = "translate(0px, 0px)";
-    }
+    if (t.identifier === joyState.id) resetJoyVisual();
   }
 }
 joystickZone.addEventListener("touchend", endJoy);
 joystickZone.addEventListener("touchcancel", endJoy);
 
-// 右側觸控攻擊／換槍刀／衝刺大按鈕
+// 電腦滑鼠按住左下角搖桿也能 360° 自由拖曳上下左右移動！
+joystickZone.addEventListener("mousedown", e => {
+  e.preventDefault();
+  e.stopPropagation();
+  SoundFX.init();
+  joyState.active = true;
+  joyState.mouseActive = true;
+  handleJoyMove(e.clientX, e.clientY);
+});
+window.addEventListener("mousemove", e => {
+  if (joyState.mouseActive) handleJoyMove(e.clientX, e.clientY);
+});
+window.addEventListener("mouseup", () => {
+  if (joyState.mouseActive) resetJoyVisual();
+});
+
+// 右側觸控攻擊／一鍵換槍換劍／衝刺大按鈕（同時支援手機觸控與電腦點擊！）
 const btnTouchFire = document.getElementById("btnTouchFire");
-btnTouchFire.addEventListener("touchstart", e => { e.preventDefault(); SoundFX.init(); touchFiring = true; }, { passive: false });
+btnTouchFire.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); SoundFX.init(); touchFiring = true; }, { passive: false });
 btnTouchFire.addEventListener("touchend", e => { e.preventDefault(); touchFiring = false; }, { passive: false });
-btnTouchFire.addEventListener("mousedown", () => { SoundFX.init(); touchFiring = true; });
+btnTouchFire.addEventListener("touchcancel", () => { touchFiring = false; });
+btnTouchFire.addEventListener("mousedown", e => { e.stopPropagation(); SoundFX.init(); touchFiring = true; });
 window.addEventListener("mouseup", () => { touchFiring = false; });
 
-document.getElementById("btnTouchSwitch").addEventListener("touchstart", e => {
+const btnTouchSwitchEl = document.getElementById("btnTouchSwitch");
+btnTouchSwitchEl.addEventListener("touchstart", e => {
   e.preventDefault();
+  e.stopPropagation();
   if (player) switchWeapon(player.activeSlot === "gun" ? "melee" : "gun");
 }, { passive: false });
-document.getElementById("btnTouchSwitch").addEventListener("click", () => {
+btnTouchSwitchEl.addEventListener("click", e => {
+  e.stopPropagation();
   if (player) switchWeapon(player.activeSlot === "gun" ? "melee" : "gun");
 });
 
-document.getElementById("btnTouchDash").addEventListener("touchstart", e => {
+const btnTouchDashEl = document.getElementById("btnTouchDash");
+btnTouchDashEl.addEventListener("touchstart", e => {
   e.preventDefault();
+  e.stopPropagation();
   triggerDash();
 }, { passive: false });
-document.getElementById("btnTouchDash").addEventListener("click", triggerDash);
+btnTouchDashEl.addEventListener("click", e => {
+  e.stopPropagation();
+  triggerDash();
+});
 
 // ---- 面板切換按鈕 ----
 slotGun.addEventListener("click", () => switchWeapon("gun"));
