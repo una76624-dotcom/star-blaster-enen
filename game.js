@@ -266,15 +266,130 @@ SPRITE_KEYS.forEach(key => {
   MONSTER_SPRITES[key] = img;
 });
 
-// -------------------- 3.5 100% 無廣告高音質原唱音樂引擎（HTML5 Audio 直連官方音源，絕無廣告、絕無影片視窗擋畫面！） --------------------
+// -------------------- 3.45 方案 A：本機離線完整歌曲倉庫（IndexedDB，只存在這台平板／手機裡，絕不上傳公開網路！） --------------------
+const EXT_MUSIC_KEY = "star_blaster_enen_extmusic_v1";
+
+const LocalMusicVault = {
+  dbName: "StarBlasterEnenMusicDB",
+  storeName: "tracks",
+  db: null,
+  urls: {},   // stage (1..10) -> ObjectURL（開機預載，點播零延遲！）
+  names: {},  // stage (1..10) -> 檔名
+
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("no idb"));
+      const req = indexedDB.open(this.dbName, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(this.storeName)) {
+          db.createObjectStore(this.storeName, { keyPath: "stage" });
+        }
+      };
+      req.onsuccess = () => { this.db = req.result; resolve(this.db); };
+      req.onerror = () => reject(req.error);
+    });
+  },
+
+  async init() {
+    try {
+      const db = await this.open();
+      await new Promise(resolve => {
+        const tx = db.transaction(this.storeName, "readonly");
+        const req = tx.objectStore(this.storeName).getAll();
+        req.onsuccess = () => {
+          (req.result || []).forEach(rec => {
+            if (rec && rec.stage && rec.blob) {
+              if (this.urls[rec.stage]) URL.revokeObjectURL(this.urls[rec.stage]);
+              this.urls[rec.stage] = URL.createObjectURL(rec.blob);
+              this.names[rec.stage] = rec.name || `第 ${rec.stage} 關完整曲`;
+            }
+          });
+          resolve();
+        };
+        req.onerror = () => resolve();
+      });
+      EnergyMusicPlayer.updateUI();
+    } catch {}
+  },
+
+  async saveTrack(stage, file) {
+    const db = await this.open();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(this.storeName, "readwrite");
+      tx.objectStore(this.storeName).put({ stage, name: file.name, blob: file });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    if (this.urls[stage]) URL.revokeObjectURL(this.urls[stage]);
+    this.urls[stage] = URL.createObjectURL(file);
+    this.names[stage] = file.name;
+  },
+
+  async removeTrack(stage) {
+    const db = await this.open();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(this.storeName, "readwrite");
+      tx.objectStore(this.storeName).delete(stage);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    if (this.urls[stage]) {
+      URL.revokeObjectURL(this.urls[stage]);
+      delete this.urls[stage];
+    }
+    delete this.names[stage];
+  },
+
+  async clearAll() {
+    const db = await this.open();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(this.storeName, "readwrite");
+      tx.objectStore(this.storeName).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    Object.values(this.urls).forEach(u => URL.revokeObjectURL(u));
+    this.urls = {};
+    this.names = {};
+  }
+};
+
+// -------------------- 3.5 雙模無廣告原唱音樂引擎（方案 A 本機完整 MP3/M4A ＋ 方案 B YT Music 背景播 ＋ 30 秒原唱墊檔！） --------------------
 const EnergyMusicPlayer = {
   audio: null,
   isPlaying: false,
   userPaused: false,
   isDucked: false,
+  externalMode: false, // 方案 B：true 代表交給平板背景 YouTube Music 播放，遊戲絕不搶音軌！
   currentStageNum: 1,
   currentTrack: CAMPAIGN_STAGES[0].music,
   refreshedCache: {},
+
+  loadExternalPref() {
+    try {
+      this.externalMode = localStorage.getItem(EXT_MUSIC_KEY) === "1";
+    } catch {
+      this.externalMode = false;
+    }
+    this.updateUI();
+  },
+
+  setExternalMode(enabled) {
+    this.externalMode = !!enabled;
+    try { localStorage.setItem(EXT_MUSIC_KEY, this.externalMode ? "1" : "0"); } catch {}
+    if (this.externalMode) {
+      // 立刻停掉網頁音樂並清空 src，避免 iPadOS 搶走 YouTube Music 背景音軌！
+      this.isPlaying = false;
+      if (this.audio) {
+        this.audio.pause();
+        this.audio.removeAttribute("src");
+        this.audio.load();
+      }
+    }
+    this.updateUI();
+  },
 
   ensureAudio() {
     if (!this.audio) {
@@ -286,8 +401,10 @@ const EnergyMusicPlayer = {
     return this.audio;
   },
 
-  // 若官方音訊網址過期或失效，自動即時查詢最新無廣告原唱直連網址
+  // 若官方墊檔音訊網址過期，自動即時查詢最新無廣告原唱直連網址
   async tryRefreshUrl() {
+    if (this.externalMode) return;
+    if (LocalMusicVault.urls[this.currentStageNum]) return;
     const tr = this.currentTrack;
     if (!tr || !tr.itunesQuery || this.refreshedCache[tr.title]) return;
     this.refreshedCache[tr.title] = true;
@@ -297,7 +414,7 @@ const EnergyMusicPlayer = {
       const r = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=1&country=${c}`);
       const d = await r.json();
       const fresh = d.results && d.results[0] && d.results[0].previewUrl;
-      if (fresh && this.audio && !this.userPaused) {
+      if (fresh && this.audio && !this.userPaused && !this.externalMode) {
         tr.audioUrl = fresh;
         this.audio.src = fresh;
         this.audio.play().catch(() => {});
@@ -305,22 +422,28 @@ const EnergyMusicPlayer = {
     } catch {}
   },
 
-  // 切換並直接播放指定大關階段（1～10）的無廣告原唱歌曲（10 首完全不重複！）
+  // 切換並直接播放指定大關階段（1～10）的無廣告音樂（優先播方案 A 完整檔 → 否則播官方無廣告原唱；若開方案 B 則讓位給 YT Music！）
   playStageTrack(stageNum, forcePlay = false) {
     const idx = Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1));
     const nextTrack = CAMPAIGN_STAGES[idx].music;
-    const isChanged = this.currentStageNum !== stageNum || this.currentTrack.audioUrl !== nextTrack.audioUrl;
     this.currentStageNum = stageNum;
     this.currentTrack = nextTrack;
+
+    if (this.externalMode) {
+      this.isPlaying = false;
+      this.updateUI();
+      return;
+    }
 
     if (forcePlay) this.userPaused = false;
     this.updateUI();
     if (this.userPaused) return;
 
+    const targetSrc = LocalMusicVault.urls[stageNum] || nextTrack.audioUrl;
     const a = this.ensureAudio();
     a.volume = this.isDucked ? 0.14 : 0.62;
-    if (isChanged || !a.src || a.src !== nextTrack.audioUrl) {
-      a.src = nextTrack.audioUrl;
+    if (!a.src || a.src !== targetSrc) {
+      a.src = targetSrc;
     }
     const p = a.play();
     if (p && typeof p.then === "function") {
@@ -339,6 +462,10 @@ const EnergyMusicPlayer = {
 
   // 手動切換到下一首恩恩原唱（1～10 循環試聽，0 廣告秒換！）
   nextTrack() {
+    if (this.externalMode) {
+      showBanner("🎧 目前為 YT Music 背景播模式，請直接在 YT Music 切歌！", 2.4);
+      return;
+    }
     const nextStage = (this.currentStageNum % CAMPAIGN_STAGES.length) + 1;
     this.playStageTrack(nextStage, true);
   },
@@ -346,12 +473,16 @@ const EnergyMusicPlayer = {
   // 答題時自動調低背景歌聲（14% 音量），讓語音唸題超清楚！答完立刻恢復原音量！
   setDucking(ducked) {
     this.isDucked = !!ducked;
-    if (this.audio) {
+    if (this.audio && !this.externalMode) {
       this.audio.volume = this.isDucked ? 0.14 : 0.62;
     }
   },
 
   play() {
+    if (this.externalMode) {
+      showBanner("🎧 已開啟 YT Music 背景播！打開 YT Music 播歌即可暢玩！", 2.4);
+      return;
+    }
     this.userPaused = false;
     this.playStageTrack(this.currentStageNum, true);
   },
@@ -366,26 +497,46 @@ const EnergyMusicPlayer = {
   },
 
   toggle() {
+    if (this.externalMode) {
+      // 在大廳點「🎧 YT 背景播」可直接切回內建音樂或提醒媽媽
+      this.setExternalMode(false);
+      this.play();
+      showBanner("🎵 已切回遊戲內建無廣告音樂！", 2.0);
+      return;
+    }
     if (this.isPlaying) this.pause();
     else this.play();
   },
 
   updateUI() {
     const title = this.currentTrack ? this.currentTrack.title : "星期五晚上";
+    const hasFull = !!LocalMusicVault.urls[this.currentStageNum];
     const shortTitle = title.length > 9 ? title.slice(0, 9) + "…" : title;
     const btnLobby = document.getElementById("btnLobbyMusic");
     const btnHud = document.getElementById("btnMusicBox");
     const btnPauseMusic = document.getElementById("btnPauseMusic");
+    const btnPauseExt = document.getElementById("btnPauseExtMusic");
+    const btnParentExt = document.getElementById("btnToggleExtMusic");
+
     if (btnLobby) {
-      btnLobby.classList.toggle("playing", this.isPlaying);
-      btnLobby.innerHTML = this.isPlaying ? toZhuyinHTML("⏸️ 停音樂") : toZhuyinHTML("🎵 放音樂");
+      btnLobby.classList.toggle("playing", this.isPlaying || this.externalMode);
+      if (this.externalMode) btnLobby.innerHTML = toZhuyinHTML("🎧 背景聽歌");
+      else btnLobby.innerHTML = this.isPlaying ? toZhuyinHTML("⏸️ 停音樂") : toZhuyinHTML("🎵 放音樂");
     }
     if (btnHud) {
-      btnHud.classList.toggle("playing", this.isPlaying);
-      btnHud.textContent = this.isPlaying ? `⏸️ ${shortTitle}` : `🎵 ${shortTitle}`;
+      btnHud.classList.toggle("playing", this.isPlaying || this.externalMode);
+      if (this.externalMode) btnHud.textContent = "🎧 YT 背景播";
+      else btnHud.textContent = this.isPlaying ? `⏸️ ${hasFull ? "完整・" : ""}${shortTitle}` : `🎵 ${shortTitle}`;
     }
     if (btnPauseMusic) {
-      btnPauseMusic.textContent = this.isPlaying ? `⏸️ ${shortTitle}` : `🎵 ${shortTitle}`;
+      if (this.externalMode) btnPauseMusic.textContent = "🎧 YT 背景中";
+      else btnPauseMusic.textContent = this.isPlaying ? `⏸️ ${shortTitle}` : `🎵 ${shortTitle}`;
+    }
+    if (btnPauseExt) {
+      btnPauseExt.textContent = this.externalMode ? "🎧 YT Music 背景播：開 ✅" : "🎧 YT Music 背景播：關";
+    }
+    if (btnParentExt) {
+      btnParentExt.textContent = this.externalMode ? "🎧 YT Music 背景播：開 ✅" : "🎧 YT Music 背景播：關";
     }
   }
 };
@@ -3404,6 +3555,45 @@ const ParentPanel = {
     document.getElementById("parentNextReview").textContent = QUIZ_TERM_META.nextReviewDate;
     document.getElementById("parentTimeRemain").textContent = PlayTimer.formatMMSS(PlayTimer.getRemainingSeconds());
     document.getElementById("parentProgressInfo").textContent = `第 ${saveData.campaignWave}/50 關｜${saveData.clearedStages.length * 5}/50 題`;
+    EnergyMusicPlayer.updateUI();
+    this.renderMusicList();
+  },
+
+  // 渲染 10 大關本機完整歌檔狀態（讓媽媽一目了然哪幾關已匯入完整 MP3／M4A！）
+  renderMusicList() {
+    const listEl = document.getElementById("parentMusicList");
+    if (!listEl) return;
+    listEl.innerHTML = "";
+    CAMPAIGN_STAGES.forEach(st => {
+      const localName = LocalMusicVault.names[st.stage];
+      const row = document.createElement("div");
+      row.className = `pm-row ${localName ? "has-local" : ""}`;
+      row.innerHTML = `
+        <div class="pm-info">
+          <div class="pm-stage">第 ${st.stage} 大關・${st.music.title}</div>
+          <div class="pm-status">${localName ? `✅ 已匯入完整版：${localName}` : "🎵 目前：30 秒原唱墊檔"}</div>
+        </div>
+        <div class="pm-btns">
+          <button type="button" class="pm-mini-btn pm-pick" data-stage="${st.stage}">📂 選檔</button>
+          ${localName ? `<button type="button" class="pm-mini-btn pm-del" data-stage="${st.stage}">🗑️</button>` : ""}
+        </div>
+      `;
+      row.querySelector(".pm-pick").addEventListener("click", () => {
+        pendingSingleStage = st.stage;
+        const inp = document.getElementById("inputSingleMusic");
+        if (inp) { inp.value = ""; inp.click(); }
+      });
+      const delBtn = row.querySelector(".pm-del");
+      if (delBtn) {
+        delBtn.addEventListener("click", async () => {
+          await LocalMusicVault.removeTrack(st.stage);
+          SoundFX.pop();
+          this.renderMusicList();
+          EnergyMusicPlayer.updateUI();
+        });
+      }
+      listEl.appendChild(row);
+    });
   },
 
   close() {
@@ -4834,6 +5024,85 @@ if (btnPauseSound) {
   });
 }
 
+// 方案 B：暫停選單與家長控制台一鍵切換「YT Music 背景播模式」
+const btnPauseExtMusic = document.getElementById("btnPauseExtMusic");
+if (btnPauseExtMusic) {
+  btnPauseExtMusic.addEventListener("click", () => {
+    SoundFX.pop();
+    EnergyMusicPlayer.setExternalMode(!EnergyMusicPlayer.externalMode);
+    showBanner(EnergyMusicPlayer.externalMode
+      ? "🎧 已開 YT Music 背景播！遊戲不再搶音樂囉！"
+      : "🎵 已切回遊戲內建無廣告音樂！", 2.4);
+  });
+}
+
+const btnToggleExtMusic = document.getElementById("btnToggleExtMusic");
+if (btnToggleExtMusic) {
+  btnToggleExtMusic.addEventListener("click", () => {
+    SoundFX.pop();
+    EnergyMusicPlayer.setExternalMode(!EnergyMusicPlayer.externalMode);
+    showBanner(EnergyMusicPlayer.externalMode
+      ? "🎧 已開啟 YT Music 背景播模式！"
+      : "🎵 已切回遊戲內建／本機匯入歌單！", 2.4);
+  });
+}
+
+// 方案 A：家長控制台批次＆單首匯入完整版 MP3／M4A 歌曲（純存本機 IndexedDB！）
+let pendingSingleStage = 1;
+
+const btnBatchImportMusic = document.getElementById("btnBatchImportMusic");
+const inputBatchMusic = document.getElementById("inputBatchMusic");
+const inputSingleMusic = document.getElementById("inputSingleMusic");
+const btnClearLocalMusic = document.getElementById("btnClearLocalMusic");
+
+if (btnBatchImportMusic && inputBatchMusic) {
+  btnBatchImportMusic.addEventListener("click", () => {
+    SoundFX.pop();
+    inputBatchMusic.value = "";
+    inputBatchMusic.click();
+  });
+  inputBatchMusic.addEventListener("change", async e => {
+    const files = Array.from(e.target.files || []).slice(0, 10);
+    if (!files.length) return;
+    // 優先填入尚未匯入完整版的關卡槽位；若已滿則從第 1 大關依序更新
+    const emptyStages = CAMPAIGN_STAGES.map(s => s.stage).filter(st => !LocalMusicVault.names[st]);
+    let saved = 0;
+    for (let i = 0; i < files.length; i++) {
+      const targetStage = emptyStages[i] || (i + 1);
+      if (targetStage <= 10) {
+        await LocalMusicVault.saveTrack(targetStage, files[i]);
+        saved++;
+      }
+    }
+    SoundFX.buy();
+    ParentPanel.renderMusicList();
+    EnergyMusicPlayer.updateUI();
+    showBanner(`✅ 已匯入 ${saved} 首完整歌曲到這台平板！`, 2.6);
+  });
+}
+
+if (inputSingleMusic) {
+  inputSingleMusic.addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    await LocalMusicVault.saveTrack(pendingSingleStage, file);
+    SoundFX.buy();
+    ParentPanel.renderMusicList();
+    EnergyMusicPlayer.updateUI();
+    showBanner(`✅ 第 ${pendingSingleStage} 大關已換成完整版歌曲！`, 2.4);
+  });
+}
+
+if (btnClearLocalMusic) {
+  btnClearLocalMusic.addEventListener("click", async () => {
+    await LocalMusicVault.clearAll();
+    SoundFX.pop();
+    ParentPanel.renderMusicList();
+    EnergyMusicPlayer.updateUI();
+    showBanner("🗑️ 已清空本機匯入歌檔！", 2.2);
+  });
+}
+
 document.getElementById("btnAdd10Min").addEventListener("click", () => {
   PlayTimer.addBonusMinutes(10);
   SoundFX.buy();
@@ -4902,6 +5171,8 @@ function gameLoop(now) {
 
 loadSave();
 PlayTimer.load();
+EnergyMusicPlayer.loadExternalPref();
+LocalMusicVault.init();
 applyStaticZhuyin();
 activeMapId = saveData.selectedMap;
 buildMapObstacles();

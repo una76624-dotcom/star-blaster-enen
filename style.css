@@ -1834,6 +1834,136 @@ html, body {
   min-width: 0;
 }
 
+/* 家長控制台：方案 A 本機歌單匯入 ＋ 方案 B YT Music 背景播管理區 */
+.parent-music-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.parent-music-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffd54f;
+  text-align: left;
+}
+
+.parent-ext-box,
+.parent-local-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.parent-ext-desc {
+  font-size: 12px;
+  color: #cfe0ff;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.parent-ext-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ext-yt-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.parent-music-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.pm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(12, 18, 38, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.pm-row.has-local {
+  border-color: #38ef7d;
+  background: rgba(20, 62, 46, 0.45);
+}
+
+.pm-info {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+}
+
+.pm-stage {
+  font-weight: 900;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-status {
+  font-size: 11px;
+  color: #a8c2f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-row.has-local .pm-status {
+  color: #7cffb2;
+  font-weight: 800;
+}
+
+.pm-btns {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.pm-mini-btn {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pm-mini-btn:hover {
+  border-color: #ffd54f;
+  color: #ffd54f;
+}
+
 @media (max-width: 480px) {
   .quiz-options-grid {
     grid-template-columns: 1fr;

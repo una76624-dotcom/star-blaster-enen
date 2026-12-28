@@ -311,6 +311,7 @@
           <button id="btnPauseNextTrack" class="btn-outline" style="padding:10px 12px;">⏭️ 換歌</button>
           <button id="btnPauseSound" class="btn-outline" style="padding:10px 12px;">🔊 音效</button>
         </div>
+        <button id="btnPauseExtMusic" class="btn-outline">🎧 YT Music 背景播：關</button>
         <button id="btnBackLobby" class="btn-outline" data-zy="🏠 回首頁">🏠 回首頁</button>
       </div>
     </div>
@@ -491,6 +492,32 @@
           <button id="btnPreviewQuiz" class="btn-music">🧪 預覽答題關卡</button>
           <button id="btnChangePin" class="btn-outline">🔑 修改家長密碼</button>
           <button id="btnResetCampaign" class="btn-outline" style="grid-column:1/-1;">🔄 全部歸零（重新從第 1 關開始）</button>
+        </div>
+
+        <!-- 方案 A + 方案 B：完整原曲音樂管理區（純存這台平板＋支援 YT Music 背景播放！） -->
+        <div class="parent-music-section">
+          <div class="parent-music-title">🎵 恩恩完整歌單管理（0 廣告完整播！）</div>
+
+          <!-- 方案 B：YouTube Music 背景播模式 -->
+          <div class="parent-ext-box">
+            <div class="parent-ext-desc">方案 B｜用平板開 YouTube Music 播整張清單，遊戲不搶音軌、只留打怪音效</div>
+            <div class="parent-ext-actions">
+              <button id="btnToggleExtMusic" class="btn-secondary" style="flex:1;">🎧 YT Music 背景播：關</button>
+              <a href="https://music.youtube.com/" target="_blank" rel="noopener" class="btn-outline ext-yt-link">🔗 開 YT Music</a>
+            </div>
+          </div>
+
+          <!-- 方案 A：本機離線匯入完整 MP3／M4A 歌曲（只存在這台平板瀏覽器，完全不上傳網路！） -->
+          <div class="parent-local-box">
+            <div class="parent-ext-desc">方案 A｜匯入完整 MP3／M4A（只存這台平板、絕不上傳，每 5 關自動播整首）</div>
+            <div class="parent-ext-actions">
+              <button id="btnBatchImportMusic" class="btn-music" style="flex:1;">📂 一次匯入多首完整歌檔</button>
+              <button id="btnClearLocalMusic" class="btn-outline" style="padding:10px 12px;">🗑️ 清空</button>
+            </div>
+            <input id="inputBatchMusic" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple class="hidden" />
+            <input id="inputSingleMusic" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac" class="hidden" />
+            <div id="parentMusicList" class="parent-music-list"></div>
+          </div>
         </div>
       </div>
     </div>
