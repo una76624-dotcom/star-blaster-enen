@@ -3368,15 +3368,31 @@ function renderGame() {
   const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
   ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
 
-  // 地板與格線
+  // 2.5D 立體景深地板（棋盤微光磚面＋中央聚光燈＋周圍景深暗角，徹底告別平面色塊！）
   ctx.fillStyle = map.floorColor;
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // 立體微光交錯地磚質感
+  ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
+  for (let gx = 0; gx < WORLD_W; gx += 128) {
+    for (let gy = 0; gy < WORLD_H; gy += 128) {
+      if (((gx / 128) + (gy / 128)) % 2 === 0) ctx.fillRect(gx, gy, 128, 128);
+    }
+  }
   ctx.strokeStyle = map.gridColor;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   for (let gx = 0; gx <= WORLD_W; gx += 64) { ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); }
   for (let gy = 0; gy <= WORLD_H; gy += 64) { ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); }
   ctx.stroke();
+
+  // 中央上方溫暖立體打光光暈
+  const arenaLight = ctx.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.42, 60, WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.68);
+  arenaLight.addColorStop(0, "rgba(255, 255, 255, 0.14)");
+  arenaLight.addColorStop(0.6, "rgba(255, 255, 255, 0.0)");
+  arenaLight.addColorStop(1, "rgba(0, 0, 0, 0.30)");
+  ctx.fillStyle = arenaLight;
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
   if (map.id === "space") {
     for (const s of starField) {
@@ -3398,7 +3414,7 @@ function renderGame() {
     ctx.save();
     ctx.translate(d.x, d.y);
     ctx.rotate(d.rot);
-    ctx.globalAlpha = 0.25;
+    ctx.globalAlpha = 0.30;
     if (map.id === "meadow") {
       ctx.fillStyle = d.color;
       ctx.beginPath(); ctx.arc(0, 0, d.size * 0.45, 0, Math.PI * 2); ctx.fill();
@@ -3416,8 +3432,8 @@ function renderGame() {
   }
 
   ctx.strokeStyle = "#ffd54f";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, WORLD_W - 6, WORLD_H - 6);
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
 
   // 先繪製動態障礙物的滑行軌道提示線，讓畫面動態層次更豐富！
   for (const obs of activeObstacles) {
@@ -3436,25 +3452,44 @@ function renderGame() {
     }
   }
 
-  // 繪製立體主題障礙物（會動的掩體附帶發光箭頭／警示條！）
+  // 繪製「2.5D 厚實立體方塊掩體」（含落地深影＋立體厚度正面牆＋頂面斜光漸層！）
   for (const obs of activeObstacles) {
-    ctx.fillStyle = "rgba(0,0,0,0.32)";
-    ctx.beginPath(); ctx.roundRect(obs.x + 6, obs.y + 8, obs.w, obs.h, 10); ctx.fill();
+    const depth = 14; // 2.5D 立體高度厚度
+    // 1. 落地斜陰影
+    ctx.fillStyle = "rgba(0, 0, 0, 0.40)";
+    ctx.beginPath(); ctx.roundRect(obs.x + 8, obs.y + 12, obs.w, obs.h, 12); ctx.fill();
 
+    // 2. 厚實立體正面底座牆（深色暗面）
     ctx.fillStyle = map.obstacleColor;
-    ctx.beginPath(); ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 10); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 11); ctx.fill();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+    ctx.beginPath(); ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 11); ctx.fill();
 
-    // 內層高光條紋
-    ctx.fillStyle = "rgba(255,255,255,0.18)";
-    ctx.fillRect(obs.x + 8, obs.y + 8, obs.w - 16, 8);
+    // 3. 浮起的立體頂面（向上抬升 depth 像素，加上頂部高光漸層！）
+    const topY = obs.y - depth;
+    ctx.fillStyle = map.obstacleColor;
+    ctx.beginPath(); ctx.roundRect(obs.x, topY, obs.w, obs.h, 11); ctx.fill();
 
+    const topGrad = ctx.createLinearGradient(obs.x, topY, obs.x, topY + obs.h);
+    topGrad.addColorStop(0, "rgba(255, 255, 255, 0.36)");
+    topGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.06)");
+    topGrad.addColorStop(1, "rgba(0, 0, 0, 0.16)");
+    ctx.fillStyle = topGrad;
+    ctx.beginPath(); ctx.roundRect(obs.x, topY, obs.w, obs.h, 11); ctx.fill();
+
+    // 頂面高光邊框
     ctx.strokeStyle = map.obstacleBorder;
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 10); ctx.stroke();
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.roundRect(obs.x, topY, obs.w, obs.h, 11); ctx.stroke();
 
+    // 頂部反光條＋動態核心光點
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.beginPath(); ctx.roundRect(obs.x + 9, topY + 6, obs.w - 18, 6, 3); ctx.fill();
     if (obs.move !== "static") {
       ctx.fillStyle = "#ffd54f";
-      ctx.beginPath(); ctx.arc(obs.x + obs.w / 2, obs.y + obs.h / 2, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(obs.x + obs.w / 2, topY + obs.h / 2, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(obs.x + obs.w / 2 - 2, topY + obs.h / 2 - 2, 2.2, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -3462,9 +3497,9 @@ function renderGame() {
 
   for (const p of pickups) {
     const oy = Math.sin(p.bob) * 5;
-    ctx.fillStyle = p.type === "key" ? "rgba(255, 213, 79, 0.32)" : "rgba(255, 107, 157, 0.32)";
-    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 18, 0, Math.PI * 2); ctx.fill();
-    ctx.font = "24px sans-serif";
+    ctx.fillStyle = p.type === "key" ? "rgba(255, 213, 79, 0.35)" : "rgba(255, 107, 157, 0.35)";
+    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.font = "25px sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(p.type === "key" ? "🔑" : p.type === "heart" ? "❤️" : "⭐", p.x, p.y + oy);
   }
@@ -3489,29 +3524,38 @@ function renderGame() {
     ctx.restore();
   }
 
-  for (const e of enemies) {
-    drawPoppyToyMonster(ctx, e);
-  }
-
-  // 繪製己方與對手英雄
+  // 依 Y 座標做真實 2.5D 前後遮擋深度排序（怪物與小英雄互相走位超有立體前後感！）
+  const drawQueue = [];
+  for (const e of enemies) drawQueue.push({ y: e.y, fn: () => drawPoppyToyMonster(ctx, e) });
   if (gameMode === "vs" && rival) {
-    drawHero(rival, rival.team === "p1" ? "🟦 藍隊對手" : "🟥 粉隊對手");
-    drawHero(player, player.team === "p1" ? "🟦 你（藍隊）" : "🟥 你（粉隊）");
+    drawQueue.push({ y: rival.y, fn: () => drawHero(rival, rival.team === "p1" ? "🟦 藍隊對手" : "🟥 粉隊對手") });
+    drawQueue.push({ y: player.y, fn: () => drawHero(player, player.team === "p1" ? "🟦 你（藍隊）" : "🟥 你（粉隊）") });
   } else {
-    drawHero(player, "");
+    drawQueue.push({ y: player.y, fn: () => drawHero(player, "") });
   }
+  drawQueue.sort((a, b) => a.y - b.y);
+  for (const item of drawQueue) item.fn();
 
+  // 發光立體能量子彈（帶霓虹外光暈＋晶瑩高光點！）
   for (const b of bullets) {
     if (b.isWave) {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.angle);
-      ctx.strokeStyle = b.color; ctx.lineWidth = 7;
+      ctx.strokeStyle = b.color; ctx.lineWidth = 8;
       ctx.beginPath(); ctx.arc(-8, 0, 22, -Math.PI * 0.42, Math.PI * 0.42); ctx.stroke();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(-8, 0, 22, -Math.PI * 0.36, Math.PI * 0.36); ctx.stroke();
       ctx.restore();
     } else {
+      ctx.save();
+      ctx.globalAlpha = 0.32;
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.radius * 1.75, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = b.color;
       ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.arc(b.x - b.radius * 0.25, b.y - b.radius * 0.25, b.radius * 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(b.x - b.radius * 0.28, b.y - b.radius * 0.28, b.radius * 0.38, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
   }
 
