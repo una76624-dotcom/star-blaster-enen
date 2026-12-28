@@ -311,10 +311,7 @@
           <button id="btnPauseNextTrack" class="btn-outline" style="padding:10px 12px;">⏭️ 換歌</button>
           <button id="btnPauseSound" class="btn-outline" style="padding:10px 12px;">🔊 音效</button>
         </div>
-        <div class="pause-audio-row">
-          <button id="btnPauseYtFull" class="btn-secondary" style="flex:1;">📺 YT 完整版：開 ✅</button>
-          <button id="btnPauseExtMusic" class="btn-outline" style="flex:1;">🎧 YT Music 背景：關</button>
-        </div>
+        <button id="btnPauseExtMusic" class="btn-outline">🎧 改用 YT Music 背景播：關</button>
         <button id="btnBackLobby" class="btn-outline" data-zy="🏠 回首頁">🏠 回首頁</button>
       </div>
     </div>
@@ -497,22 +494,13 @@
           <button id="btnResetCampaign" class="btn-outline" style="grid-column:1/-1;">🔄 全部歸零（重新從第 1 關開始）</button>
         </div>
 
-        <!-- 三模式音樂管理區：📺 YouTube 完整原曲 ＋ 🎧 YT Music 背景播 ＋ 📂 本機完整 MP3 匯入！ -->
+        <!-- 恩恩清單專屬無廣告音樂管理區：10 首原唱無縫連續串播 ＋ 支援 YT Music 背景播整首 ＋ 家長匯入完整 MP3！ -->
         <div class="parent-music-section">
-          <div class="parent-music-title">🎵 恩恩完整歌單模式切換（三種任妳選！）</div>
-
-          <!-- 模式 1：YouTube 完整版（每首 3～4 分鐘從頭播到尾，可一鍵收折迷你播放器不擋畫面） -->
-          <div class="parent-ext-box">
-            <div class="parent-ext-desc">📺 YouTube 完整原曲｜10 首每首完整 3～4 分鐘不重跳（可點「➖」收小不擋視線）</div>
-            <div class="parent-ext-actions">
-              <button id="btnModeYtFull" class="btn-primary" style="flex:1;">📺 YouTube 完整版：開 ✅</button>
-              <button id="btnModeNoAd" class="btn-outline" style="flex:1;">🎵 無廣告／本機歌檔</button>
-            </div>
-          </div>
+          <div class="parent-music-title">🎵 恩恩專屬清單管理（100% 恩恩歌單原唱・0 廣告・絕不跳出遊戲！）</div>
 
           <!-- 模式 2：YouTube Music 背景播模式 -->
           <div class="parent-ext-box">
-            <div class="parent-ext-desc">🎧 YT Music 背景播｜用平板開 YouTube Music 播整張清單（0 廣告完整播，遊戲只留音效）</div>
+            <div class="parent-ext-desc">🎧 想用平板 YouTube Music App 背景放《恩恩的清單》時，打開此開關即可不搶音軌</div>
             <div class="parent-ext-actions">
               <button id="btnToggleExtMusic" class="btn-secondary" style="flex:1;">🎧 YT Music 背景播：關</button>
               <a href="https://music.youtube.com/" target="_blank" rel="noopener" class="btn-outline ext-yt-link">🔗 開 YT Music</a>
@@ -535,33 +523,8 @@
     </div>
   </div>
 
-  <!-- 純原生 HTML5 無廣告高音質原唱音樂播放器（方案 A 本機 MP3／30 秒無廣告模式用） -->
-  <audio id="bgmAudio" loop playsinline preload="none"></audio>
-
-  <!-- 迷你可收折 YouTube 完整原曲播放器（停靠在底部正中央，遠離左右手搖桿與按鈕，按「➖」直接縮成細條續播整首！） -->
-  <div id="ytMiniDock" class="yt-mini-dock hidden">
-    <div class="yt-mini-header">
-      <span id="ytMiniTitle" class="yt-mini-title">📺 1/10・星期五晚上</span>
-      <div class="yt-mini-btns">
-        <button id="btnNextYtTrack" class="yt-mini-ctrl" title="換下一首完整原曲">⏭️</button>
-        <button id="btnToggleYtDock" class="yt-mini-ctrl" title="收起影片畫面（整首歌繼續播）">➖</button>
-        <button id="btnCloseYtDock" class="yt-mini-ctrl" title="關閉音樂盒並暫停">✖️</button>
-      </div>
-    </div>
-    <div id="ytMiniBody" class="yt-mini-body">
-      <iframe
-        id="ytDirectIframe"
-        width="186"
-        height="104"
-        src=""
-        title="恩恩專屬完整原曲播放器"
-        frameborder="0"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        referrerpolicy="strict-origin-when-cross-origin"
-        allowfullscreen
-      ></iframe>
-    </div>
-  </div>
+  <!-- 純原生 HTML5 無廣告音樂播放器（100% 播恩恩清單 10 首原唱無縫連續串播，或家長匯入完整 MP3，0 廣告絕不跳出遊戲！） -->
+  <audio id="bgmAudio" playsinline preload="auto"></audio>
 
   <!-- 載入 PeerJS 免伺服器點對點雙人連線、50 把武器庫、恩恩 50 題題庫與遊戲核心 -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>

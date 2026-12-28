@@ -356,95 +356,60 @@ const LocalMusicVault = {
   }
 };
 
-// -------------------- 3.5 三模音樂引擎（📺 YouTube 完整原曲 ＋ 🎧 YT Music 背景播 ＋ 📂 本機 MP3／30 秒無廣告！） --------------------
-const MUSIC_MODE_KEY = "star_blaster_enen_musicmode_v1";
-
+// -------------------- 3.5 恩恩清單專屬無廣告原唱引擎（10 首原唱無縫連續串播絕不跳回重覆 ＋ 家長匯入完整 MP3 ＋ YT Music 背景播，iPad 一按秒出聲、絕不跳外部 App！） --------------------
 const EnergyMusicPlayer = {
   audio: null,
   isPlaying: false,
   userPaused: false,
   isDucked: false,
-  musicMode: "yt", // "yt"（YouTube 完整 3～4 分鐘原曲） | "local"（本機完整 MP3／30 秒無廣告） | "external"（YT Music App 背景播）
-  externalMode: false,
+  externalMode: false, // true 代表交給平板 YT Music 背景播整張清單，遊戲絕不搶音軌！
   currentStageNum: 1,
   currentTrack: CAMPAIGN_STAGES[0].music,
   refreshedCache: {},
 
   loadExternalPref() {
     try {
-      const savedMode = localStorage.getItem(MUSIC_MODE_KEY);
-      if (savedMode === "yt" || savedMode === "local" || savedMode === "external") {
-        this.musicMode = savedMode;
-      } else if (localStorage.getItem(EXT_MUSIC_KEY) === "1") {
-        this.musicMode = "external";
-      } else {
-        this.musicMode = "yt"; // 預設直接播 YouTube 完整原曲（如《星期五晚上》完整 3:39），隨時可一鍵切換其他兩種模式！
-      }
+      this.externalMode = localStorage.getItem(EXT_MUSIC_KEY) === "1";
     } catch {
-      this.musicMode = "yt";
+      this.externalMode = false;
     }
-    this.externalMode = this.musicMode === "external";
     this.updateUI();
   },
 
-  setMusicMode(mode) {
-    if (!["yt", "local", "external"].includes(mode)) return;
-    this.musicMode = mode;
-    this.externalMode = mode === "external";
-    try {
-      localStorage.setItem(MUSIC_MODE_KEY, mode);
-      localStorage.setItem(EXT_MUSIC_KEY, this.externalMode ? "1" : "0");
-    } catch {}
-
-    // 切換模式時先把舊音源收乾淨，絕不雙重播歌互撞！
-    this.stopYtEmbed();
-    this.stopHtmlAudio();
-    this.isPlaying = false;
-
-    if (mode === "yt" || mode === "local") {
+  setExternalMode(enabled) {
+    this.externalMode = !!enabled;
+    try { localStorage.setItem(EXT_MUSIC_KEY, this.externalMode ? "1" : "0"); } catch {}
+    if (this.externalMode) {
+      this.isPlaying = false;
+      if (this.audio) {
+        this.audio.pause();
+        this.audio.removeAttribute("src");
+        this.audio.load();
+      }
+    } else {
       this.userPaused = false;
       this.playStageTrack(this.currentStageNum, true);
-    } else {
-      this.updateUI();
     }
-  },
-
-  setExternalMode(enabled) {
-    this.setMusicMode(enabled ? "external" : "yt");
-  },
-
-  stopHtmlAudio() {
-    if (this.audio) {
-      this.audio.pause();
-      this.audio.removeAttribute("src");
-      this.audio.load();
-    }
-  },
-
-  stopYtEmbed() {
-    const iframe = document.getElementById("ytDirectIframe");
-    const dock = document.getElementById("ytMiniDock");
-    if (iframe) iframe.src = "";
-    if (dock) dock.classList.add("hidden");
-  },
-
-  buildYtEmbedUrl(videoId) {
-    return `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=1&playsinline=1&loop=1&playlist=${videoId}&rel=0&modestbranding=1`;
+    this.updateUI();
   },
 
   ensureAudio() {
     if (!this.audio) {
       this.audio = document.getElementById("bgmAudio") || new Audio();
-      this.audio.loop = true;
       this.audio.volume = 0.62;
+      // 播完這首副歌精華立刻無縫接播恩恩清單的下一首原唱（10 首熱血原唱連續串燒，不會一直跳回同一句！）
+      this.audio.addEventListener("ended", () => {
+        if (!this.userPaused && !this.externalMode && !LocalMusicVault.urls[this.currentStageNum]) {
+          this.nextTrack();
+        }
+      });
       this.audio.addEventListener("error", () => this.tryRefreshUrl());
     }
     return this.audio;
   },
 
   async tryRefreshUrl() {
-    if (this.musicMode !== "local") return;
-    if (LocalMusicVault.urls[this.currentStageNum]) return;
+    if (this.externalMode || LocalMusicVault.urls[this.currentStageNum]) return;
     const tr = this.currentTrack;
     if (!tr || !tr.itunesQuery || this.refreshedCache[tr.title]) return;
     this.refreshedCache[tr.title] = true;
@@ -454,7 +419,7 @@ const EnergyMusicPlayer = {
       const r = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=1&country=${c}`);
       const d = await r.json();
       const fresh = d.results && d.results[0] && d.results[0].previewUrl;
-      if (fresh && this.audio && !this.userPaused && this.musicMode === "local") {
+      if (fresh && this.audio && !this.userPaused && !this.externalMode) {
         tr.audioUrl = fresh;
         this.audio.src = fresh;
         this.audio.play().catch(() => {});
@@ -462,17 +427,14 @@ const EnergyMusicPlayer = {
     } catch {}
   },
 
-  // 切換並播放指定大關階段（1～10）的音樂（支援三種模式無縫切換！）
+  // 切換並直接播放指定大關階段（1～10）的恩恩清單原唱（已匯入完整 MP3 則完整循環；未匯入則自動 10 首原唱無縫串播不跳回同一句！）
   playStageTrack(stageNum, forcePlay = false) {
     const idx = Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1));
     const nextTrack = CAMPAIGN_STAGES[idx].music;
-    const isChanged = this.currentStageNum !== stageNum || this.currentTrack.title !== nextTrack.title;
     this.currentStageNum = stageNum;
     this.currentTrack = nextTrack;
 
-    if (this.musicMode === "external") {
-      this.stopYtEmbed();
-      this.stopHtmlAudio();
+    if (this.externalMode) {
       this.isPlaying = false;
       this.updateUI();
       return;
@@ -482,40 +444,33 @@ const EnergyMusicPlayer = {
     this.updateUI();
     if (this.userPaused) return;
 
-    // 若媽媽已在方案 A 匯入該大關本機完整 MP3，優先用 0 廣告完整本機檔播！
-    const localFullUrl = LocalMusicVault.urls[stageNum];
-    if (localFullUrl || this.musicMode === "local") {
-      this.stopYtEmbed();
-      const targetSrc = localFullUrl || nextTrack.audioUrl;
-      const a = this.ensureAudio();
-      a.volume = this.isDucked ? 0.14 : 0.62;
-      if (!a.src || a.src !== targetSrc) a.src = targetSrc;
-      const p = a.play();
-      if (p && typeof p.then === "function") {
-        p.then(() => { this.isPlaying = true; this.updateUI(); })
-         .catch(() => { this.isPlaying = false; this.updateUI(); });
-      } else {
+    const hasLocalFull = !!LocalMusicVault.urls[stageNum];
+    const targetSrc = LocalMusicVault.urls[stageNum] || nextTrack.audioUrl;
+    const a = this.ensureAudio();
+    a.loop = hasLocalFull; // 本機完整 3～4 分鐘檔單曲循環；原唱精華段播完自動順接恩恩清單下一首！
+    a.volume = this.isDucked ? 0.14 : 0.62;
+    const currentAttr = a.getAttribute("src") || "";
+    if (currentAttr !== targetSrc) {
+      a.setAttribute("src", targetSrc);
+      a.load();
+    }
+    const p = a.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
         this.isPlaying = true;
         this.updateUI();
-      }
-      return;
+      }).catch(() => {
+        this.isPlaying = false;
+        this.updateUI();
+      });
+    } else {
+      this.isPlaying = true;
+      this.updateUI();
     }
-
-    // 📺 YouTube 完整原曲模式（每首 3～4 分鐘完整播，每 5 關換一首不重複！）
-    this.stopHtmlAudio();
-    const dock = document.getElementById("ytMiniDock");
-    const iframe = document.getElementById("ytDirectIframe");
-    const vid = nextTrack.videoId || "btPv0-d3NbE";
-    if (dock) dock.classList.remove("hidden");
-    if (iframe && (isChanged || !this.isPlaying || !iframe.src.includes(vid))) {
-      iframe.src = this.buildYtEmbedUrl(vid);
-    }
-    this.isPlaying = true;
-    this.updateUI();
   },
 
   nextTrack() {
-    if (this.musicMode === "external") {
+    if (this.externalMode) {
       showBanner("🎧 目前為 YT Music 背景播模式，請直接在 YT Music 切歌！", 2.4);
       return;
     }
@@ -525,14 +480,14 @@ const EnergyMusicPlayer = {
 
   setDucking(ducked) {
     this.isDucked = !!ducked;
-    if (this.audio && this.musicMode === "local") {
+    if (this.audio && !this.externalMode) {
       this.audio.volume = this.isDucked ? 0.14 : 0.62;
     }
   },
 
   play() {
-    if (this.musicMode === "external") {
-      showBanner("🎧 已開啟 YT Music 背景播！打開 YT Music 播歌即可暢玩！", 2.4);
+    if (this.externalMode) {
+      this.setExternalMode(false);
       return;
     }
     this.userPaused = false;
@@ -542,15 +497,14 @@ const EnergyMusicPlayer = {
   pause() {
     this.userPaused = true;
     this.isPlaying = false;
-    this.stopYtEmbed();
     if (this.audio) this.audio.pause();
     this.updateUI();
   },
 
   toggle() {
-    if (this.musicMode === "external") {
-      this.setMusicMode("yt");
-      showBanner("📺 已切回 YouTube 完整原曲模式！", 2.0);
+    if (this.externalMode) {
+      this.setExternalMode(false);
+      showBanner("🎵 已切回恩恩清單 10 首原唱無縫串播！", 2.2);
       return;
     }
     if (this.isPlaying) this.pause();
@@ -559,47 +513,32 @@ const EnergyMusicPlayer = {
 
   updateUI() {
     const title = this.currentTrack ? this.currentTrack.title : "星期五晚上";
-    const hasFullLocal = !!LocalMusicVault.urls[this.currentStageNum];
     const shortTitle = title.length > 9 ? title.slice(0, 9) + "…" : title;
-    const dockTitle = document.getElementById("ytMiniTitle");
     const btnLobby = document.getElementById("btnLobbyMusic");
     const btnHud = document.getElementById("btnMusicBox");
     const btnPauseMusic = document.getElementById("btnPauseMusic");
-    const btnPauseYt = document.getElementById("btnPauseYtFull");
     const btnPauseExt = document.getElementById("btnPauseExtMusic");
-    const btnParentYt = document.getElementById("btnModeYtFull");
-    const btnParentNoAd = document.getElementById("btnModeNoAd");
     const btnParentExt = document.getElementById("btnToggleExtMusic");
 
-    if (dockTitle) dockTitle.textContent = `📺 ${this.currentStageNum}/10・${title}`;
     if (btnLobby) {
-      btnLobby.classList.toggle("playing", this.isPlaying || this.musicMode === "external");
-      if (this.musicMode === "external") btnLobby.innerHTML = toZhuyinHTML("🎧 背景聽歌");
+      btnLobby.classList.toggle("playing", this.isPlaying || this.externalMode);
+      if (this.externalMode) btnLobby.innerHTML = toZhuyinHTML("🎧 背景聽歌");
       else btnLobby.innerHTML = this.isPlaying ? toZhuyinHTML("⏸️ 停音樂") : toZhuyinHTML("🎵 放音樂");
     }
     if (btnHud) {
-      btnHud.classList.toggle("playing", this.isPlaying || this.musicMode === "external");
-      if (this.musicMode === "external") btnHud.textContent = "🎧 YT 背景播";
-      else btnHud.textContent = this.isPlaying ? `⏸️ ${hasFullLocal ? "本機・" : ""}${shortTitle}` : `🎵 ${shortTitle}`;
+      btnHud.classList.toggle("playing", this.isPlaying || this.externalMode);
+      if (this.externalMode) btnHud.textContent = "🎧 YT 背景播";
+      else btnHud.textContent = this.isPlaying ? `⏸️ ${shortTitle}` : `🎵 ${shortTitle}`;
     }
     if (btnPauseMusic) {
-      if (this.musicMode === "external") btnPauseMusic.textContent = "🎧 YT 背景中";
+      if (this.externalMode) btnPauseMusic.textContent = "🎧 YT 背景中";
       else btnPauseMusic.textContent = this.isPlaying ? `⏸️ ${shortTitle}` : `🎵 ${shortTitle}`;
     }
-    if (btnPauseYt) {
-      btnPauseYt.textContent = this.musicMode === "yt" ? "📺 YT 完整版：開 ✅" : "📺 切 YT 完整版";
-    }
     if (btnPauseExt) {
-      btnPauseExt.textContent = this.musicMode === "external" ? "🎧 YT Music 背景：開 ✅" : "🎧 YT Music 背景：關";
-    }
-    if (btnParentYt) {
-      btnParentYt.textContent = this.musicMode === "yt" ? "📺 YouTube 完整版：開 ✅" : "📺 切 YouTube 完整版";
-    }
-    if (btnParentNoAd) {
-      btnParentNoAd.textContent = this.musicMode === "local" ? "🎵 無廣告／本機：開 ✅" : "🎵 無廣告／本機歌檔";
+      btnPauseExt.textContent = this.externalMode ? "🎧 改用 YT Music 背景播：開 ✅" : "🎧 改用 YT Music 背景播：關";
     }
     if (btnParentExt) {
-      btnParentExt.textContent = this.musicMode === "external" ? "🎧 YT Music 背景播：開 ✅" : "🎧 YT Music 背景播：關";
+      btnParentExt.textContent = this.externalMode ? "🎧 YT Music 背景播：開 ✅" : "🎧 YT Music 背景播：關";
     }
   }
 };
@@ -3634,7 +3573,7 @@ const ParentPanel = {
       row.innerHTML = `
         <div class="pm-info">
           <div class="pm-stage">第 ${st.stage} 大關・${st.music.title}</div>
-          <div class="pm-status">${localName ? `✅ 已匯入完整版：${localName}` : "🎵 目前：30 秒原唱墊檔"}</div>
+          <div class="pm-status">${localName ? `✅ 已匯入完整原曲：${localName}` : "🎵 恩恩清單原唱無縫串播中"}</div>
         </div>
         <div class="pm-btns">
           <button type="button" class="pm-mini-btn pm-pick" data-stage="${st.stage}">📂 選檔</button>
@@ -5087,35 +5026,7 @@ if (btnPauseSound) {
   });
 }
 
-// 三模式音樂開關：📺 YouTube 完整版 ／ 🎵 無廣告本機模式 ／ 🎧 YT Music 背景播
-const btnPauseYtFull = document.getElementById("btnPauseYtFull");
-if (btnPauseYtFull) {
-  btnPauseYtFull.addEventListener("click", () => {
-    SoundFX.pop();
-    const next = EnergyMusicPlayer.musicMode === "yt" ? "local" : "yt";
-    EnergyMusicPlayer.setMusicMode(next);
-    showBanner(next === "yt" ? "📺 已開啟 YouTube 完整原曲模式！" : "🎵 已切換成無廣告／本機歌檔模式！", 2.4);
-  });
-}
-
-const btnModeYtFull = document.getElementById("btnModeYtFull");
-if (btnModeYtFull) {
-  btnModeYtFull.addEventListener("click", () => {
-    SoundFX.pop();
-    EnergyMusicPlayer.setMusicMode("yt");
-    showBanner("📺 已開啟 YouTube 完整原曲（每首完整 3～4 分鐘）！", 2.4);
-  });
-}
-
-const btnModeNoAd = document.getElementById("btnModeNoAd");
-if (btnModeNoAd) {
-  btnModeNoAd.addEventListener("click", () => {
-    SoundFX.pop();
-    EnergyMusicPlayer.setMusicMode("local");
-    showBanner("🎵 已切換成無廣告／本機歌檔模式！", 2.4);
-  });
-}
-
+// 暫停選單與家長控制台：一鍵切換「YT Music 背景播模式」
 const btnPauseExtMusic = document.getElementById("btnPauseExtMusic");
 if (btnPauseExtMusic) {
   btnPauseExtMusic.addEventListener("click", () => {
@@ -5123,7 +5034,7 @@ if (btnPauseExtMusic) {
     EnergyMusicPlayer.setExternalMode(!EnergyMusicPlayer.externalMode);
     showBanner(EnergyMusicPlayer.externalMode
       ? "🎧 已開 YT Music 背景播！遊戲不再搶音樂囉！"
-      : "📺 已切回 YouTube 完整原曲模式！", 2.4);
+      : "🎵 已切回內建 10 首完整版超嗨配樂！", 2.4);
   });
 }
 
@@ -5134,32 +5045,7 @@ if (btnToggleExtMusic) {
     EnergyMusicPlayer.setExternalMode(!EnergyMusicPlayer.externalMode);
     showBanner(EnergyMusicPlayer.externalMode
       ? "🎧 已開啟 YT Music 背景播模式！"
-      : "📺 已切回 YouTube 完整原曲模式！", 2.4);
-  });
-}
-
-// 迷你 YouTube 完整原曲播放器控制鈕（一鍵換下一首、一鍵收折成細條續播不擋畫面！）
-const btnNextYtTrack = document.getElementById("btnNextYtTrack");
-if (btnNextYtTrack) {
-  btnNextYtTrack.addEventListener("click", () => {
-    SoundFX.pop();
-    EnergyMusicPlayer.nextTrack();
-  });
-}
-const btnToggleYtDock = document.getElementById("btnToggleYtDock");
-if (btnToggleYtDock) {
-  btnToggleYtDock.addEventListener("click", () => {
-    const dock = document.getElementById("ytMiniDock");
-    if (!dock) return;
-    dock.classList.toggle("collapsed");
-    btnToggleYtDock.textContent = dock.classList.contains("collapsed") ? "➕" : "➖";
-  });
-}
-const btnCloseYtDock = document.getElementById("btnCloseYtDock");
-if (btnCloseYtDock) {
-  btnCloseYtDock.addEventListener("click", () => {
-    SoundFX.pop();
-    EnergyMusicPlayer.pause();
+      : "🎵 已切回內建 10 首完整版超嗨配樂！", 2.4);
   });
 }
 

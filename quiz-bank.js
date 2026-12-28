@@ -26,7 +26,7 @@ const CAMPAIGN_STAGES = [
     title: "第 1 大關・星際起飛",
     stagePerk: "⚡ 雷射光束覺醒",
     music: {
-      title: "星期五晚上", artist: "Energy", videoId: "btPv0-d3NbE",
+      title: "星期五晚上", artist: "Energy",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/77/c1/e1/77c1e1ea-3dfc-a443-3ae1-a6c605c29221/mzaf_10129747841768085775.plus.aac.p.m4a",
       itunesQuery: "星期五晚上 Energy", itunesCountry: "TW"
     },
@@ -100,7 +100,7 @@ const CAMPAIGN_STAGES = [
     title: "第 2 大關・彩虹連線",
     stagePerk: "🌀 星際傳送光門",
     music: {
-      title: "APT.", artist: "ROSÉ & Bruno Mars", videoId: "ekr2nIex040",
+      title: "APT.", artist: "ROSÉ & Bruno Mars",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7a/15/38/7a1538f3-f41a-a2eb-0f24-8eb6712ee043/mzaf_7740628412097685267.plus.aac.p.m4a",
       itunesQuery: "APT ROSE Bruno Mars", itunesCountry: "TW"
     },
@@ -174,7 +174,7 @@ const CAMPAIGN_STAGES = [
     title: "第 3 大關・閃電衝刺",
     stagePerk: "⚡ 連鎖閃電＋治療光圈",
     music: {
-      title: "Try Everything", artist: "Shakira（動物方城市）", videoId: "c6rP-YP4c5I",
+      title: "Try Everything", artist: "Shakira（動物方城市）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/28/c8/2d/28c82d58-fe60-4517-a0da-e322fe96e979/mzaf_16490713264143380765.plus.aac.p.m4a",
       itunesQuery: "Try Everything Shakira", itunesCountry: "US"
     },
@@ -248,7 +248,7 @@ const CAMPAIGN_STAGES = [
     title: "第 4 大關・急凍冰霜",
     stagePerk: "❄️ 冰霜緩速星陣",
     music: {
-      title: "Soda Pop", artist: "Saja Boys（KPop Demon Hunters）", videoId: "983bBbJx0Mk",
+      title: "Soda Pop", artist: "Saja Boys（KPop Demon Hunters）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9c/77/47/9c77475f-bbd8-a691-d45e-b759a8a52912/mzaf_7746732510469093884.plus.aac.p.m4a",
       itunesQuery: "Soda Pop Saja Boys", itunesCountry: "US"
     },
@@ -322,7 +322,7 @@ const CAMPAIGN_STAGES = [
     title: "第 5 大關・煙火轟炸",
     stagePerk: "🌠 星空流星雨",
     music: {
-      title: "Kiss the Sky", artist: "Maren Morris（荒野機器人）", videoId: "6VwRCtXoKKs",
+      title: "Kiss the Sky", artist: "Maren Morris（荒野機器人）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/52/a5/08/52a50887-d678-7b18-66ae-a585c0a50adf/mzaf_12999812326881063451.plus.aac.p.m4a",
       itunesQuery: "Kiss the Sky Maren Morris", itunesCountry: "US"
     },
@@ -396,7 +396,7 @@ const CAMPAIGN_STAGES = [
     title: "第 6 大關・超人獨角獸",
     stagePerk: "⚡ 雷神護體電球",
     music: {
-      title: "Superman", artist: "倪子岡", videoId: "XKigvhkz-HY",
+      title: "Superman", artist: "倪子岡",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e7/33/e6/e733e62a-1890-4505-c57c-42b27d059cd4/mzaf_5840924708711719496.plus.aac.p.m4a",
       itunesQuery: "Superman 倪子岡", itunesCountry: "TW"
     },
@@ -470,7 +470,7 @@ const CAMPAIGN_STAGES = [
     title: "第 7 大關・星辰掃射",
     stagePerk: "🌈 霓虹極光光波",
     music: {
-      title: "稻香", artist: "周杰倫", videoId: "4dIiSXT8oYk",
+      title: "稻香", artist: "周杰倫",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/af/d8/da/afd8daa7-b2aa-fb44-b4e0-258ad25187f5/mzaf_18323630198043973445.plus.aac.p.m4a",
       itunesQuery: "稻香 周杰倫", itunesCountry: "TW"
     },
@@ -544,7 +544,7 @@ const CAMPAIGN_STAGES = [
     title: "第 8 大關・磁能光柱",
     stagePerk: "🛡️ 星際能量護盾",
     music: {
-      title: "Bling-Bang-Bang-Born", artist: "Creepy Nuts", videoId: "mLW35YMzELE",
+      title: "Bling-Bang-Bang-Born", artist: "Creepy Nuts",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5c/54/5e/5c545e9a-c8ca-c673-f85d-a74b14c2c882/mzaf_2313943576213161760.plus.aac.p.m4a",
       itunesQuery: "Bling-Bang-Bang-Born Creepy Nuts", itunesCountry: "JP"
     },
@@ -618,7 +618,7 @@ const CAMPAIGN_STAGES = [
     title: "第 9 大關・黃金巨龍",
     stagePerk: "🐉 龍炎追蹤飛彈",
     music: {
-      title: "Golden", artist: "HUNTR/X（KPop Demon Hunters）", videoId: "yebNIHKAC4A",
+      title: "Golden", artist: "HUNTR/X（KPop Demon Hunters）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4a/9d/a1/4a9da1c4-096f-8f45-4a3b-c883c45ca451/mzaf_3059921854949935161.plus.aac.p.m4a",
       itunesQuery: "Golden HUNTR/X", itunesCountry: "US"
     },
@@ -692,7 +692,7 @@ const CAMPAIGN_STAGES = [
     title: "第 10 大關・宇宙王者終戰",
     stagePerk: "👑 王者彩虹覺醒",
     music: {
-      title: "Zoo", artist: "Shakira（動物方城市 2）", videoId: "Kw3935PH01E",
+      title: "Zoo", artist: "Shakira（動物方城市 2）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4e/80/c1/4e80c137-3efd-8051-6a8b-47831fccb1db/mzaf_17520220544889564927.plus.aac.p.m4a",
       itunesQuery: "Zoo Shakira Zootopia", itunesCountry: "US"
     },
