@@ -720,7 +720,8 @@ let saveData = {
   clearedStages: [],             // 已全對通過的 5 題大關編號（1～10）
   totalAnsweredCorrect: 0,       // 累計答對題數
   mistakeByQ: {},                // 錯題記憶本（紀錄曾經答錯的題號與次數，供後續關卡捲土重來加強練習！）
-  mistakeByCat: {}               // 弱點題型雷達（紀錄常錯的國／數／英細分題型，自動往弱點多出衍生題！）
+  mistakeByCat: {},              // 弱點題型雷達（紀錄常錯的國／數／英細分題型，自動往弱點多出衍生題！）
+  drillMastery: {}               // 恩恩實戰錯題庫攻克紀錄（每題一次答對累積滿 2 次即標記已攻克！）
 };
 
 // 計算升到下一級所需的經驗值（Lv.1 → Lv.15 流暢成長）
@@ -764,6 +765,7 @@ function loadSave() {
       if (!Array.isArray(saveData.clearedStages)) saveData.clearedStages = [];
       if (!saveData.mistakeByQ || typeof saveData.mistakeByQ !== "object") saveData.mistakeByQ = {};
       if (!saveData.mistakeByCat || typeof saveData.mistakeByCat !== "object") saveData.mistakeByCat = {};
+      if (!saveData.drillMastery || typeof saveData.drillMastery !== "object") saveData.drillMastery = {};
       if (!saveData.campaignWave || saveData.campaignWave < 1 || saveData.campaignWave > 50) saveData.campaignWave = 1;
       // 若換了新學期題庫版本，保留所有武器與鑰匙，僅重置 50 題與闖關進度重新挑戰！
       if (saveData.termId !== QUIZ_TERM_META.termId) {
@@ -3161,32 +3163,41 @@ function endSoloGame(isGrandVictory = false) {
   bossBarWrap.classList.add("hidden");
 }
 
-// -------------------- 15.75 錯題追蹤與弱點智慧加強出題引擎（答錯過的題型，後面關卡自動加強特訓！） --------------------
+// -------------------- 15.75 錯題追蹤與弱點智慧加強出題引擎（結合恩恩真實作業＋考卷錯題庫！） --------------------
 const WEAKNESS_CAT_LABELS = {
   math_add: "數學・10以內加法合成",
   math_sub: "數學・10以內減法剩餘",
   math_num30: "數學・30以內數與比大小",
-  math_clock: "數學・看時鐘整點半點",
-  zh_zhuyin: "國語・易混淆注音辨識",
+  math_clock: "數學・時鐘整點半點與順序",
+  zh_zhuyin: "國語・紅圈易錯注音辨識",
   zh_stroke: "國語・筆順與相反詞",
-  zh_char: "國語・聽音挑國字語詞",
-  en_vocab: "英語・單字字母與句型"
+  zh_char: "國語・聽寫紅圈國字語詞",
+  zh_exam: "國語・考卷觀念與閱讀",
+  en_vocab: "英語・SKOWT字母與單字句型"
 };
 
 const WeaknessEngine = {
+  // 取得恩恩專屬實戰錯題特訓庫（安全防呆）
+  getDrillBank() {
+    return (typeof ENEN_WEAKNESS_DRILL_BANK !== "undefined" && Array.isArray(ENEN_WEAKNESS_DRILL_BANK))
+      ? ENEN_WEAKNESS_DRILL_BANK
+      : [];
+  },
+
   // 自動辨識每一題所屬的一年級細分能力類別
   classify(q) {
     if (!q) return "math_add";
     if (q.cat && WEAKNESS_CAT_LABELS[q.cat]) return q.cat;
     const p = q.prompt || "";
     if (q.subject === "數學") {
-      if (/時鐘|短針|長針|幾點/.test(p)) return "math_clock";
+      if (/時鐘|短針|長針|幾點|上午|中午|下午|最早|最後/.test(p) || q.clock) return "math_clock";
       if (/十|順序|往後|最大|最小/.test(p)) return "math_num30";
       if (/-|還剩|吃掉|花掉|送/.test(p)) return "math_sub";
       return "math_add";
     }
     if (q.subject === "國語") {
       if (/注音/.test(p)) return "zh_zhuyin";
+      if (/改錯字|疑問|不應該|不能|故事|照樣|順序|動作|課文/.test(p)) return "zh_exam";
       if (/幾筆|最後一筆|橫畫|相反詞/.test(p)) return "zh_stroke";
       return "zh_char";
     }
@@ -3207,35 +3218,45 @@ const WeaknessEngine = {
     };
   },
 
-  // 取得全 50 題題庫扁平陣列
+  // 取得全體題庫（主線 50 題 ＋ 恩恩專屬實戰錯題特訓庫）
   getAllQuestions() {
     const out = [];
     for (const st of CAMPAIGN_STAGES) {
       for (const q of st.questions) out.push(q);
     }
+    for (const dq of this.getDrillBank()) out.push(dq);
     return out;
   },
 
-  // 記錄答錯：同時累積「該題錯題次數」＋「該能力弱點權重」
+  // 記錄答錯：累積錯題次數、弱點分類權重，並將實戰錯題攻克次數歸零以再次特訓！
   recordMistake(q) {
     if (!q) return;
     const originId = q.originId || q.id;
     const cat = this.classify(q);
     if (!saveData.mistakeByQ) saveData.mistakeByQ = {};
     if (!saveData.mistakeByCat) saveData.mistakeByCat = {};
+    if (!saveData.drillMastery) saveData.drillMastery = {};
     if (originId && !String(originId).startsWith("twin_")) {
       saveData.mistakeByQ[originId] = (saveData.mistakeByQ[originId] || 0) + 1;
+      if (String(originId).startsWith("d_")) {
+        saveData.drillMastery[originId] = 0; // 答錯代表還沒完全穩，下次繼續加強！
+      }
     }
     saveData.mistakeByCat[cat] = (saveData.mistakeByCat[cat] || 0) + 1;
     persistSave();
   },
 
-  // 記錄一次就答對：逐步消減錯題權重，真正學會就不再一直重複考！
+  // 記錄一次就答對：逐步消減錯題權重，並推進實戰錯題庫的攻克次數（滿 2 次即完全攻克！）
   recordMastery(q) {
     if (!q) return;
     const originId = q.originId || q.id;
     const cat = this.classify(q);
     let changed = false;
+    if (!saveData.drillMastery) saveData.drillMastery = {};
+    if (originId && String(originId).startsWith("d_")) {
+      saveData.drillMastery[originId] = Math.min(2, (saveData.drillMastery[originId] || 0) + 1);
+      changed = true;
+    }
     if (saveData.mistakeByQ && saveData.mistakeByQ[originId] > 0) {
       saveData.mistakeByQ[originId] -= 1;
       if (saveData.mistakeByQ[originId] <= 0) delete saveData.mistakeByQ[originId];
@@ -3365,12 +3386,13 @@ const WeaknessEngine = {
       return {
         id: `twin_clk_${Date.now()}_${rand(1, 99)}`,
         subject: "數學", cat: "math_clock", tag: "🔥 特訓加強", mode: "text", isReinforce: true,
+        clock: { h, m: isHalf ? 30 : 0 },
         prompt: isHalf
-          ? `短針在 ${h} 和 ${h + 1} 中間，長針指著 6，是幾點？`
-          : `短針指著 ${h}，長針指著 12，現在是幾點？`,
+          ? `看看時鐘：短針在 ${h} 和 ${h + 1} 中間，長針指著 6，是幾點？`
+          : `看看時鐘：短針指著 ${h}，長針指著 12，現在是幾點？`,
         speech: isHalf
-          ? `時鐘上，短針在 ${h} 和 ${h + 1} 中間，長針指著 6，現在是幾點？`
-          : `時鐘上，短針指著 ${h}，長針指著 12，現在是幾點鐘？`,
+          ? `看看時鐘，短針在 ${h} 和 ${h + 1} 中間，長針指著 6，現在是幾點？`
+          : `看看時鐘，短針指著 ${h}，長針指著 12，現在是幾點鐘？`,
         options: opt.options, answer: opt.answer,
         hint: isHalf
           ? `長針指著 6 是「半」，短針剛過 ${h} 還沒到 ${h + 1}，所以是 ${h} 點半！`
@@ -3380,10 +3402,54 @@ const WeaknessEngine = {
     return null;
   },
 
-  // 依據歷史錯題與常錯弱點，智慧組裝本大關 5 題（保留 3～4 題新進度 ＋ 插入 1～2 題弱點特訓！）
+  // 專為「⚡ 密碼特訓」組裝 5 題恩恩實戰錯題（優先挑曾錯＞未練過＞僅對 1 次，且自動洗牌選項！）
+  buildDrillSet(count = 5) {
+    const bank = this.getDrillBank();
+    if (!bank.length) return this.buildAdaptiveSet(1);
+    const mastery = saveData.drillMastery || {};
+    const mistakes = saveData.mistakeByQ || {};
+
+    // 依優先級排序（同優先級內隨機微調，讓每次刷題都新鮮不重複！）
+    const scored = bank.map(q => {
+      const mCnt = mastery[q.id] || 0;
+      const wCnt = mistakes[q.id] || 0;
+      // 權重：曾經在遊戲裡又答錯的最高(+100)，完全沒練過的(+50)，只對 1 次的(+25)，已攻克隨機複習(+0)
+      const basePriority = (wCnt > 0 ? 100 + wCnt * 10 : 0) + (mCnt === 0 ? 50 : (mCnt === 1 ? 25 : 0));
+      return { q, score: basePriority + Math.random() * 18 };
+    }).sort((a, b) => b.score - a.score);
+
+    // 盡量在同一組 5 題中涵蓋國語聽寫／考卷／時鐘或英語，保持多元不枯燥
+    const picked = [];
+    const usedIds = new Set();
+    const wantCats = ["zh_char", "zh_exam", "zh_zhuyin", "math_clock", "en_vocab"];
+    for (const wc of wantCats) {
+      if (picked.length >= count) break;
+      const found = scored.find(item => !usedIds.has(item.q.id) && this.classify(item.q) === wc);
+      if (found) {
+        usedIds.add(found.q.id);
+        picked.push(found.q);
+      }
+    }
+    for (const item of scored) {
+      if (picked.length >= count) break;
+      if (!usedIds.has(item.q.id)) {
+        usedIds.add(item.q.id);
+        picked.push(item.q);
+      }
+    }
+
+    return picked.map(q => ({
+      ...this.shuffleOptions(q),
+      originId: q.id,
+      cat: this.classify(q),
+      isReinforce: true
+    }));
+  },
+
+  // 依據歷史錯題與恩恩真實作業弱點庫，智慧組裝本大關 5 題（3 題本關主線 ＋ 2 題恩恩專屬弱點特訓！）
   buildAdaptiveSet(stageNum) {
     const cfg = CAMPAIGN_STAGES[Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1))];
-    const baseQs = cfg.questions.map(q => ({ ...q, originId: q.id, cat: this.classify(q), isReinforce: false }));
+    const baseQs = cfg.questions.map(q => ({ ...this.shuffleOptions(q), originId: q.id, cat: this.classify(q), isReinforce: false }));
 
     const wrongQEntries = Object.entries(saveData.mistakeByQ || {})
       .filter(([, cnt]) => cnt > 0)
@@ -3392,21 +3458,20 @@ const WeaknessEngine = {
       .filter(([, cnt]) => cnt > 0)
       .sort((a, b) => b[1] - a[1]);
 
-    if (wrongQEntries.length === 0 && wrongCatEntries.length === 0) {
-      return baseQs;
-    }
-
     const allQs = this.getAllQuestions();
+    const drillBank = this.getDrillBank();
+    const mastery = saveData.drillMastery || {};
+    const unmasteredDrills = drillBank.filter(dq => (mastery[dq.id] || 0) < 2);
+
     const usedIds = new Set(baseQs.slice(0, 3).map(q => q.id));
     const result = baseQs.slice();
 
-    // 加強位 1（第 4 題）：優先派出「曾經錯最多次的原題」捲土重來（選項洗牌防背位置！）
+    // 加強位 1（第 4 題）：優先派出「遊戲曾答錯的題」；若目前還沒答錯，改派恩恩作業／考卷尚未攻克的實戰錯題！
     const comebackEntry = wrongQEntries.find(([qid]) => !usedIds.has(qid));
     if (comebackEntry) {
       const orig = allQs.find(q => q.id === comebackEntry[0]);
       if (orig) {
         const cat = this.classify(orig);
-        // 若屬數學題有 50% 機率出全新數字衍生題，讓恩恩真正舉一反三；國語／英語則重考原題並洗牌選項！
         const twin = (orig.subject === "數學" && Math.random() < 0.5) ? this.generateMathTwin(cat) : null;
         const chosen = twin
           ? { ...twin, originId: orig.id, tag: "🔥 特訓加強", isReinforce: true }
@@ -3414,15 +3479,21 @@ const WeaknessEngine = {
         result[3] = chosen;
         usedIds.add(orig.id);
       }
+    } else if (unmasteredDrills.length > 0) {
+      const pool = unmasteredDrills.filter(dq => !usedIds.has(dq.id));
+      if (pool.length > 0) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        result[3] = { ...this.shuffleOptions(pick), originId: pick.id, cat: this.classify(pick), tag: "🔥 實戰特訓", isReinforce: true };
+        usedIds.add(pick.id);
+      }
     }
 
-    // 加強位 2（第 5 題）：當某類弱點累計錯 >= 2 次，或有 2 個以上錯題時，再針對「最弱項」加碼 1 題特訓！
+    // 加強位 2（第 5 題）：若某弱點累計錯 >= 2 次就派同類特訓；否則在未攻克實戰錯題池中再補 1 題（保留本關英語或補抽國語考卷題）
     const topCatEntry = wrongCatEntries[0];
     if (topCatEntry && (topCatEntry[1] >= 2 || wrongQEntries.length >= 2)) {
       const weakCat = topCatEntry[0];
       let drillQ = this.generateMathTwin(weakCat);
       if (!drillQ) {
-        // 國語／英語弱點：從整個題庫挑選同弱點類別且尚未出過的題目加強！
         const sameCatPool = allQs.filter(q => this.classify(q) === weakCat && !usedIds.has(q.id));
         if (sameCatPool.length > 0) {
           const picked = sameCatPool[Math.floor(Math.random() * sameCatPool.length)];
@@ -3434,9 +3505,27 @@ const WeaknessEngine = {
       if (drillQ) {
         result[4] = drillQ;
       }
+    } else if (unmasteredDrills.length > 0 && stageNum % 2 === 0) {
+      // 偶數大關再多插 1 題考卷或聽寫實戰題，奇數大關保留本關第 5 題英語 SKOWT 練習！
+      const examPool = unmasteredDrills.filter(dq => !usedIds.has(dq.id) && (dq.cat === "zh_exam" || dq.cat === "zh_char" || dq.cat === "zh_zhuyin"));
+      if (examPool.length > 0) {
+        const pick = examPool[Math.floor(Math.random() * examPool.length)];
+        result[4] = { ...this.shuffleOptions(pick), originId: pick.id, cat: this.classify(pick), tag: "⚡ 弱點突破", isReinforce: true };
+        usedIds.add(pick.id);
+      }
     }
 
     return result;
+  },
+
+  // 給家長控制台顯示的實戰錯題特訓攻克進度
+  getDrillProgressText() {
+    const bank = this.getDrillBank();
+    if (!bank.length) return "尚未載入特訓題庫";
+    const mastery = saveData.drillMastery || {};
+    const done = bank.filter(q => (mastery[q.id] || 0) >= 2).length;
+    const practicing = bank.filter(q => (mastery[q.id] || 0) === 1).length;
+    return `已攻克 ${done} / ${bank.length} 題（熟悉中 ${practicing} 題）`;
   },
 
   // 給家長控制台顯示的常錯弱點排行榜摘要
@@ -3452,10 +3541,11 @@ const WeaknessEngine = {
   }
 };
 
-// -------------------- 15.8 每 5 關 5 題全對通關＋進化神槍控制器 --------------------
+// -------------------- 15.8 每 5 關 5 題全對通關＋進化神槍控制器（含「⚡ 密碼特訓」與 SVG 時鐘圖解） --------------------
 const QuizController = {
   stageNum: 1,
   previewMode: false,
+  drillMode: false,
   questions: [],
   queue: [],
   missedSet: new Set(),
@@ -3464,11 +3554,83 @@ const QuizController = {
   isReviewPass: false,
   locked: false,
 
+  // 繪製超清晰可愛的 SVG 類比時鐘（短紅針看幾點、長藍針看幾分，半點自動落在兩數字正中間！）
+  renderClockSVG(h, m) {
+    const hour12 = ((h % 12) + 12) % 12;
+    const minAngle = (m / 60) * 360;
+    const hourAngle = (hour12 + m / 60) * 30;
+    let ticks = "";
+    let nums = "";
+    for (let i = 1; i <= 12; i++) {
+      const rad = ((i * 30) - 90) * Math.PI / 180;
+      const x1 = 100 + Math.cos(rad) * 76;
+      const y1 = 100 + Math.sin(rad) * 76;
+      const x2 = 100 + Math.cos(rad) * 84;
+      const y2 = 100 + Math.sin(rad) * 84;
+      const nx = 100 + Math.cos(rad) * 62;
+      const ny = 100 + Math.sin(rad) * 62 + 6;
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#3b4d7a" stroke-width="${i % 3 === 0 ? 3.5 : 2}" stroke-linecap="round"/>`;
+      nums += `<text x="${nx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="middle" font-size="${i % 3 === 0 ? 17 : 14}" font-weight="900" fill="${i === 12 || i === 6 ? "#d9480f" : "#1f2b56"}">${i}</text>`;
+    }
+    return `
+      <svg class="quiz-clock-svg" viewBox="0 0 200 200" aria-label="時鐘圖示">
+        <circle cx="100" cy="100" r="92" fill="#ffd54f" stroke="#ff9f1c" stroke-width="6"/>
+        <circle cx="100" cy="100" r="84" fill="#fffdf6"/>
+        ${ticks}
+        ${nums}
+        <!-- 長針（藍色分針：指 12 是整點、指 6 是半點） -->
+        <g transform="rotate(${minAngle} 100 100)">
+          <line x1="100" y1="106" x2="100" y2="30" stroke="#1c7ed6" stroke-width="6" stroke-linecap="round"/>
+          <polygon points="100,20 93,34 107,34" fill="#1c7ed6"/>
+        </g>
+        <!-- 短針（紅色時針：指幾就是幾點） -->
+        <g transform="rotate(${hourAngle} 100 100)">
+          <line x1="100" y1="106" x2="100" y2="52" stroke="#e03131" stroke-width="9" stroke-linecap="round"/>
+          <polygon points="100,42 91,58 109,58" fill="#e03131"/>
+        </g>
+        <circle cx="100" cy="100" r="8" fill="#1f2b56" stroke="#ffd54f" stroke-width="3"/>
+      </svg>
+    `;
+  },
+
+  // 啟動首頁「⚡ 密碼特訓」5 題實戰錯題挑戰（全對立刻送 +8 把金鑰匙＋40 經驗值！）
+  startDrill() {
+    if (PlayTimer.isTimeUp()) {
+      triggerDailyTimeUp();
+      return;
+    }
+    this.stageNum = getStageByWave(saveData.campaignWave).stage;
+    this.previewMode = false;
+    this.drillMode = true;
+    this.questions = WeaknessEngine.buildDrillSet(5);
+    this.queue = [0, 1, 2, 3, 4];
+    this.missedSet = new Set();
+    this.recordedWrongInPass = new Set();
+    this.masteredSet = new Set();
+    this.isReviewPass = false;
+    this.locked = false;
+
+    gameState = "quiz";
+    touchFiring = false;
+    mouse.down = false;
+    touchControls.classList.add("hidden");
+    bossBarWrap.classList.add("hidden");
+    lobbyOverlay.classList.add("hidden");
+    parentOverlay.classList.add("hidden");
+
+    EnergyMusicPlayer.setDucking(true);
+    SoundFX.buy();
+
+    quizOverlay.classList.remove("hidden");
+    this.renderCurrent();
+  },
+
   // 啟動指定大關的 5 題闖關挑戰（自動結合恩恩常錯弱點智慧組題！）
   start(stageNum, previewMode = false) {
     const cfg = CAMPAIGN_STAGES[Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1))];
     this.stageNum = cfg.stage;
     this.previewMode = previewMode;
+    this.drillMode = false;
     this.questions = previewMode ? cfg.questions : WeaknessEngine.buildAdaptiveSet(cfg.stage);
     this.queue = [0, 1, 2, 3, 4];
     this.missedSet = new Set();
@@ -3533,11 +3695,33 @@ const QuizController = {
     const titleEl = document.getElementById("quizStageTitle");
     titleEl.innerHTML = toZhuyinHTML(this.previewMode
       ? `🧪 預覽｜第 ${this.stageNum} 大關`
-      : (this.isReviewPass ? "💪 再確認一次！" : `⚡ 第 ${this.stageNum} 大關密碼（${this.masteredSet.size}/5）`));
+      : (this.drillMode
+        ? (this.isReviewPass ? "💪 特訓再確認！" : `⚡ 密碼特訓（${this.masteredSet.size}/5）`)
+        : (this.isReviewPass ? "💪 再確認一次！" : `⚡ 第 ${this.stageNum} 大關密碼（${this.masteredSet.size}/5）`)));
 
     const subIcon = q.subject === "數學" ? "📐" : (q.subject === "國語" ? "📖" : "🔤");
     setZyText("quizSubjectBadge", `${subIcon} ${q.subject}`);
     setZyText("quizUnitTag", q.tag);
+
+    // 底部提示語依模式切換（特訓強調賺金鑰匙，主線強調進化神槍！）
+    const footerNote = document.querySelector(".quiz-footer-note");
+    if (footerNote) {
+      footerNote.innerHTML = toZhuyinHTML(this.drillMode
+        ? "🔑 全對立刻拿 +8 把金鑰匙！"
+        : "⚡ 全對就進化神槍＋換新歌！");
+    }
+
+    // 數學時鐘題自動顯示可愛 SVG 類比時鐘圖示！
+    const clkWrap = document.getElementById("quizClockWrap");
+    if (clkWrap) {
+      if (q.clock && typeof q.clock.h === "number") {
+        clkWrap.innerHTML = this.renderClockSVG(q.clock.h, q.clock.m || 0);
+        clkWrap.classList.remove("hidden");
+      } else {
+        clkWrap.innerHTML = "";
+        clkWrap.classList.add("hidden");
+      }
+    }
 
     // 考「注音」的題目保護引號內關鍵字不破梗，其餘全加上國字旁注音讓恩恩輕鬆自己讀！
     const isZhuyinTest = q.prompt.includes("注音");
@@ -3596,8 +3780,8 @@ const QuizController = {
 
     const grid = document.getElementById("quizOptionsGrid");
     grid.innerHTML = "";
-    // 若這題是「聽音挑國字」或「挑注音」，選項本身不標注音避免破梗；其他（數學／生活題／筆順）幫選項加注音更好懂！
-    const hideOptZy = q.subject === "英語" || q.mode === "listen" || q.prompt.includes("國字") || q.prompt.includes("注音");
+    // 若這題是「聽音挑國字／挑詞語」「改錯字」「挑注音」或「英語」，選項不標注音避免破梗；其他觀念／閱讀／數學題加注音更好懂！
+    const hideOptZy = q.subject === "英語" || q.mode === "listen" || q.prompt.includes("國字") || q.prompt.includes("注音") || q.prompt.includes("改錯字");
     q.options.forEach((optText, idx) => {
       const btn = document.createElement("button");
       btn.className = "quiz-opt-btn";
@@ -3684,6 +3868,19 @@ const QuizController = {
       EnergyMusicPlayer.setDucking(false);
       backToLobby();
       showBanner("✅ 家長預覽完成！5 題測驗流程正常！", 2.4);
+      return;
+    }
+
+    // 首頁「⚡ 密碼特訓」全對完賽：直接獎勵 +8 把金鑰匙 ＋ 40 經驗值並回首頁！
+    if (this.drillMode) {
+      this.drillMode = false;
+      saveData.keys += 8;
+      gainXp(40);
+      persistSave();
+      EnergyMusicPlayer.setDucking(false);
+      SoundFX.buy();
+      backToLobby();
+      showBanner("🔥 密碼特訓全對！獲得 +8 把金鑰匙！", 3.0);
       return;
     }
 
@@ -3865,6 +4062,8 @@ const ParentPanel = {
     document.getElementById("parentProgressInfo").textContent = `第 ${saveData.campaignWave}/50 關｜${saveData.clearedStages.length * 5}/50 題`;
     const weakEl = document.getElementById("parentWeaknessInfo");
     if (weakEl) weakEl.textContent = WeaknessEngine.getParentSummaryText();
+    const drillEl = document.getElementById("parentDrillInfo");
+    if (drillEl) drillEl.textContent = WeaknessEngine.getDrillProgressText();
     EnergyMusicPlayer.updateUI();
     this.renderMusicList();
   },
@@ -5158,6 +5357,8 @@ function backToLobby() {
 }
 
 document.getElementById("btnStartGame").addEventListener("click", startSoloGame);
+const btnLobbyDrill = document.getElementById("btnLobbyDrill");
+if (btnLobbyDrill) btnLobbyDrill.addEventListener("click", () => QuizController.startDrill());
 document.getElementById("btnLobbyShop").addEventListener("click", () => openShop("lobby"));
 document.getElementById("btnOpenShopInGame").addEventListener("click", () => openShop("playing"));
 document.getElementById("btnPauseShop").addEventListener("click", () => openShop("playing"));
@@ -5433,6 +5634,13 @@ document.getElementById("btnResetTodayTimer").addEventListener("click", () => {
   showBanner("🔄 今日 10 分鐘已重設完成！", 2.4);
 });
 
+const btnParentStartDrill = document.getElementById("btnParentStartDrill");
+if (btnParentStartDrill) {
+  btnParentStartDrill.addEventListener("click", () => {
+    QuizController.startDrill();
+  });
+}
+
 document.getElementById("btnPreviewQuiz").addEventListener("click", () => {
   const curStage = getStageByWave(saveData.campaignWave).stage;
   QuizController.start(curStage, true);
@@ -5468,7 +5676,8 @@ document.getElementById("btnResetCampaign").addEventListener("click", () => {
     clearedStages: [],
     totalAnsweredCorrect: 0,
     mistakeByQ: {},
-    mistakeByCat: {}
+    mistakeByCat: {},
+    drillMastery: {}
   };
   persistSave();
   PlayTimer.resetToday();

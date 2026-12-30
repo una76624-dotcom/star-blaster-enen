@@ -19,15 +19,15 @@
   <meta property="og:description" content="50 關超酷武器進化＋戰袍配件自由換裝＋Poppy 醜萌玩具怪＋10 首熱血歌單自動切換！" />
   <meta property="og:image" content="https://una76624-dotcom.github.io/star-blaster-enen/cover.png" />
   <meta property="og:type" content="website" />
-  <link rel="manifest" href="manifest.json?v=20261229-11" />
+  <link rel="manifest" href="manifest.json?v=20261230-12" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <title>星際特攻隊：雙人鑰匙武器大亂鬥</title>
   <!-- 載入遊戲專屬樣式表（帶版本號防止 iPad 桌面圖示吃到舊快取！） -->
-  <link rel="stylesheet" href="style.css?v=20261229-11" />
+  <link rel="stylesheet" href="style.css?v=20261230-12" />
   <script>
     // 自動檢查雲端最新版：平板桌面圖示開啟時若發現有更新，自動無感刷新，完全不用刪掉重放！
-    window.APP_VERSION = "20261229-11";
+    window.APP_VERSION = "20261230-12";
     (function checkAutoUpdate() {
       try {
         fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -225,6 +225,7 @@
       <!-- 主要動作按鈕（超大字＋注音，小朋友自己就看得懂！） -->
       <div class="lobby-actions">
         <button id="btnStartGame" class="btn-primary">🚀 開始闖關</button>
+        <button id="btnLobbyDrill" class="btn-drill" data-zy="⚡ 密碼特訓">⚡ 密碼特訓</button>
         <button id="btnOpenMultiplayer" class="btn-vs" data-zy="⚔️ 雙人對戰">⚔️ 雙人對戰</button>
         <button id="btnLobbyShop" class="btn-secondary" data-zy="🔑 換裝備">🔑 換裝備</button>
         <button id="btnLobbyMusic" class="btn-music">🎵 播音樂</button>
@@ -392,6 +393,9 @@
         </div>
       </div>
 
+      <!-- 數學時鐘單元專屬可愛 SVG 類比時鐘圖（考時鐘題時自動顯示！） -->
+      <div id="quizClockWrap" class="quiz-clock-wrap hidden"></div>
+
       <div id="quizPromptText" class="quiz-prompt">算算看：3 + 4 = ？</div>
 
       <div id="quizOptionsGrid" class="quiz-options-grid"></div>
@@ -509,11 +513,16 @@
             <span>📊 常錯弱點自動加強</span>
             <strong id="parentWeaknessInfo">🌟 目前全對，尚無常錯題</strong>
           </div>
+          <div class="result-row">
+            <span>📋 實戰錯題特訓攻克</span>
+            <strong id="parentDrillInfo">已攻克 0 / 47 題</strong>
+          </div>
         </div>
 
         <div class="parent-btn-grid">
           <button id="btnAdd10Min" class="btn-primary">➕ 多給 10 分鐘</button>
           <button id="btnResetTodayTimer" class="btn-secondary">🔄 重設今日時間</button>
+          <button id="btnParentStartDrill" class="btn-drill">🔥 5 題錯題特訓</button>
           <button id="btnPreviewQuiz" class="btn-music">🧪 預覽答題關卡</button>
           <button id="btnChangePin" class="btn-outline">🔑 修改家長密碼</button>
           <button id="btnForceRefreshApp" class="btn-outline" style="grid-column:1/-1;">🔄 立刻同步最新版（免刪桌面圖示）</button>
@@ -554,9 +563,9 @@
 
   <!-- 載入 PeerJS 免伺服器點對點雙人連線、50 把武器庫、恩恩 50 題題庫與遊戲核心（帶版本號防舊快取） -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="zhuyin.js?v=20261229-11"></script>
-  <script src="weapons.js?v=20261229-11"></script>
-  <script src="quiz-bank.js?v=20261229-11"></script>
-  <script src="game.js?v=20261229-11"></script>
+  <script src="zhuyin.js?v=20261230-12"></script>
+  <script src="weapons.js?v=20261230-12"></script>
+  <script src="quiz-bank.js?v=20261230-12"></script>
+  <script src="game.js?v=20261230-12"></script>
 </body>
 </html>

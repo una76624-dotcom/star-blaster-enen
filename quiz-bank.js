@@ -1,23 +1,618 @@
 // =========================================================================
 // 📚 恩恩專屬滾動式學習題庫＆10 大階段音樂／進化武器設定檔
-// 目前版本：115 學年度第一學期期末考（二橋國小一年級）
-// 專攻三大主科：國語（聽音挑國字／挑注音／語詞筆順 L1～L6）
-//             數學（10以內加減／合成分解／30以內數／時鐘／生活題 Ch6～Ch9）
-//             英語（聽音挑單字／大小寫字母／生活句型 Super Starter 1 全冊）
-// 滾動式更新說明：下學期換單元時，只需替換本檔 QUIZ_TERM_META 與 CAMPAIGN_STAGES 題目即可！
+// 目前版本：115 學年度第一學期期末考・恩恩實戰錯題特訓整合版（二橋國小一年級）
+// 整合來源（2026/12/30 媽媽上傳真實作業＋考卷＋聯絡簿）：
+//   1. 國語聽寫作業簿 8 頁全部紅圈字與注音（這是／分啊／誰的／你我／青蛙／陪玩／秋千／朋友／
+//      看到／找好／開心／裡外／早晚／又是／有心／走在／說開／外向ㄨㄞˋ／從頭／一朵ㄉㄨㄛˇ／小路）
+//   2. 二橋國小國語科第一、二課考試卷全數錯題（改錯字、詞語辨析、疑問語氣、課文理解、
+//      語句重組、動詞辨識、照樣短語與造句、閱讀測驗《一舉兩得的好事》4 題）
+//   3. 一上數學第 9 單元（第 19 回《時鐘大地震》＋第 20 回《白雪公主的一天》看時鐘與順序）
+//   4. 英語聯絡簿（Write S K O W T 大小寫與單字發音＋Super Starter 1 單字句型）
 // =========================================================================
 
 // 當前題庫學期中繼資料（供系統檢查是否到期提醒媽媽更新題庫）
 const QUIZ_TERM_META = {
-  termId: "115-1-final-v2",                      // 本期題庫編號（換學期時遞增即可重置答題紀錄）
+  termId: "115-1-final-v3-weakness",              // 本期題庫編號（換版時保留武器與鑰匙，刷新闖關進度）
   gameSeasonTitle: "星際能源解鎖大冒險",          // 顯示給小朋友看的純遊戲賽季名稱（不出現學校考試字樣！）
-  parentScopeLabel: "二橋國小一年級・一上期末考（國L1~6／數Ch6~9／英全冊）", // 僅於家長控制台顯示
-  nextReviewDate: "2027-02-18",                  // 下次滾動更新提醒日（一下開學滿一週，避開春節連假）
-  parentPin: "6570",                             // 家長解鎖／管理密碼（給媽媽延長時間或重設今日時數用）
-  dailyLimitSeconds: 600                         // 每日預設遊玩上限：600 秒（10 分鐘）
+  parentScopeLabel: "二橋國小一上・實戰錯題特訓版（聽寫8頁＋1-2課考卷＋時鐘＋英SKOWT）", // 僅於家長控制台顯示
+  nextReviewDate: "2027-02-18",                   // 下次滾動更新提醒日（一下開學滿一週，避開春節連假）
+  parentPin: "6570",                              // 家長解鎖／管理密碼（給媽媽延長時間或重設今日時數用）
+  dailyLimitSeconds: 600                          // 每日預設遊玩上限：600 秒（10 分鐘）
 };
 
-// 10 大階段完整配置（每階段 5 關，共 50 關；每階段配 1 首恩恩歌單不重複＋自動進化神槍＋5 題多元測驗）
+// =========================================================================
+// 🔥 恩恩專屬實戰錯題特訓庫（42 題｜涵蓋全部作業紅圈、65分考卷錯題、時鐘圖解、英文SKOWT）
+// 說明：主線每 5 關自動優先抽考未攻克的題目，首頁「⚡ 密碼特訓」也可隨時 5 題刷鑰匙練習！
+// =========================================================================
+const ENEN_WEAKNESS_DRILL_BANK = [
+  // -------------------- A. 國語聽寫作業簿 8 頁全部紅圈字詞（18 題） --------------------
+  {
+    id: "d_zh_zheshi",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑國字：「（　）是我的書包。」",
+    speech: "這是我的書包！請挑出國字，這！",
+    options: ["這", "送", "進", "過"],
+    answer: 0,
+    hint: "「這」裡面是一個「言」字，外面是辵字底「辶」喔！"
+  },
+  {
+    id: "d_zh_fena",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「大家一起來（　）！」",
+    speech: "大家一起來分啊！請挑出詞語，分啊！",
+    options: ["分啊", "公啊", "分阿", "八啊"],
+    answer: 0,
+    hint: "「分」是八下面一個刀；語氣詞「啊」左邊有一個口字旁喔！"
+  },
+  {
+    id: "d_zh_sheide",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「這枝筆是（　）？」",
+    speech: "這枝筆是誰的？請挑出詞語，誰的！",
+    options: ["誰的", "推的", "難的", "誰白"],
+    answer: 0,
+    hint: "問人是「誰」會開口說話，所以左邊是「言」字旁，「的」左邊是白、右邊是勺！"
+  },
+  {
+    id: "d_zh_niwo",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「（　）都是好朋友。」",
+    speech: "你我都是好朋友！請挑出詞語，你我！",
+    options: ["你我", "他我", "妳找", "你找"],
+    answer: 0,
+    hint: "「你」左邊是單人旁「亻」，右邊是「尔」喔！"
+  },
+  {
+    id: "d_zh_qingwa",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「池塘裡有一隻小（　）。」",
+    speech: "池塘裡有一隻小青蛙！請挑出詞語，青蛙！",
+    options: ["青蛙", "清娃", "青娃", "晴蛙"],
+    answer: 0,
+    hint: "「青」下面是「月」，「蛙」是小動物所以左邊是虫字旁＋兩個土！"
+  },
+  {
+    id: "d_zh_peiwan",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「謝謝你來（　）！」",
+    speech: "謝謝你來陪玩！請挑出詞語，陪玩！",
+    options: ["陪玩", "部玩", "陪完", "倍玩"],
+    answer: 0,
+    hint: "「陪」左邊是耳朵旁「阝」＋立＋口；「玩」左邊是王字旁＋元！"
+  },
+  {
+    id: "d_zh_qiujian",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「公園裡可以盪（　）。」",
+    speech: "公園裡可以盪秋千！請挑出詞語，秋千！",
+    options: ["秋千", "和千", "秋干", "伙千"],
+    answer: 0,
+    hint: "「秋」左邊是「禾」、右邊是「火」；「千」上面是撇不是平橫喔！"
+  },
+  {
+    id: "d_zh_pengyou",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「我和好（　）一起玩。」",
+    speech: "我和好朋友一起玩！請挑出詞語，朋友！",
+    options: ["朋友", "明友", "朋左", "服友"],
+    answer: 0,
+    hint: "兩個「月」肩並肩在一起就是好「朋」友的「朋」！"
+  },
+  {
+    id: "d_zh_kandao",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「我（　）一隻蝴蝶！」",
+    speech: "我看到一隻蝴蝶！請挑出詞語，看到！",
+    options: ["看到", "着到", "看倒", "省到"],
+    answer: 0,
+    hint: "把手舉在眼睛「目」上面就是「看」；「到」左邊是至、右邊是立刀旁「刂」！"
+  },
+  {
+    id: "d_zh_zhaohao",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「躲貓貓要（　）朋友。」",
+    speech: "躲貓貓要找好朋友！請挑出詞語，找好！",
+    options: ["找好", "我好", "拍好", "找女"],
+    answer: 0,
+    hint: "用手去「找」東西，左邊是提手旁「扌」、右邊是「戈」喔！"
+  },
+  {
+    id: "d_zh_kaixin",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「大家玩得好（　）！」",
+    speech: "大家玩得好開心！請挑出詞語，開心！",
+    options: ["開心", "關心", "門心", "開必"],
+    answer: 0,
+    hint: "大「門」裡面放一個「开」，把門打開就會很「開」心！"
+  },
+  {
+    id: "d_zh_liwai",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「教室（　）都很乾淨。」",
+    speech: "教室裡外都很乾淨！請挑出詞語，裡外！",
+    options: ["裡外", "理外", "裡處", "禮外"],
+    answer: 0,
+    hint: "特別記起來！「裡」左邊是衣字旁「衤」（有兩點！），右邊是「里」！"
+  },
+  {
+    id: "d_zh_zaowan",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「（　）都要記得刷牙。」",
+    speech: "早晚都要記得刷牙！請挑出詞語，早晚！",
+    options: ["早晚", "草晚", "早免", "日免"],
+    answer: 0,
+    hint: "「早」上面是日、下面是十；「晚」左邊也是日、右邊是免！"
+  },
+  {
+    id: "d_zh_youshi",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「今天（　）好天氣！」",
+    speech: "今天又是好天氣！請挑出詞語，又是！",
+    options: ["又是", "有是", "右是", "友是"],
+    answer: 0,
+    hint: "「又」代表再一次（又是晴天），跟「有」東西不一樣喔！"
+  },
+  {
+    id: "d_zh_youxin",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「你真是個（　）的孩子。」",
+    speech: "你真是個有心的孩子！請挑出詞語，有心！",
+    options: ["有心", "又心", "右心", "友心"],
+    answer: 0,
+    hint: "擁有東西或「有心」要用「有」（上面一橫一撇，下面是月）！"
+  },
+  {
+    id: "d_zh_zouzai",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「我（　）前面帶路。」",
+    speech: "我走在前面帶路！請挑出詞語，走在！",
+    options: ["走在", "左在", "走左", "是在"],
+    answer: 0,
+    hint: "「走」上面是土；「在」裡面是一豎一土，不要跟「左」（裡面是工）搞混喔！"
+  },
+  {
+    id: "d_zh_shuokai",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「有誤會要（　）才不會生氣。」",
+    speech: "有誤會要說開才不會生氣！請挑出詞語，說開！",
+    options: ["說開", "話開", "說關", "誰開"],
+    answer: 0,
+    hint: "「說」左邊是言字旁、右邊是「兌」；「開」是門裡面一個开！"
+  },
+  {
+    id: "d_zh_waixiang",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「他很活潑，個性很（　）。」",
+    speech: "他很活潑，個性很外向！請挑出詞語，外向！",
+    options: ["外向", "處向", "外問", "外同"],
+    answer: 0,
+    hint: "「外」左邊是夕、右邊是卜；「向」上面有一撇，裡面是一個口！"
+  },
+  {
+    id: "d_zh_congtou",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「積木倒了，我們（　）再蓋。」",
+    speech: "積木倒了，我們從頭再蓋！請挑出詞語，從頭！",
+    options: ["從頭", "徒頭", "從豆", "走頭"],
+    answer: 0,
+    hint: "「從」裡面有兩個人跟著走；「頭」左邊是豆、右邊是頁！"
+  },
+  {
+    id: "d_zh_xiaolu",
+    subject: "國語",
+    cat: "zh_char",
+    tag: "🎧 聽寫特訓",
+    mode: "listen",
+    prompt: "🎧 聽聲音挑詞語：「花園裡有一條（　）。」",
+    speech: "花園裡有一條小路！請挑出詞語，小路！",
+    options: ["小路", "小各", "小足", "少路"],
+    answer: 0,
+    hint: "用腳走路，所以「路」的左邊有一個足字旁「⻊」，右邊是「各」！"
+  },
+
+  // -------------------- B. 作業簿紅圈注音特訓（4 題：重點打擊 外ㄨㄞˋ、朵ㄉㄨㄛˇ、從ㄘㄨㄥˊ、誰ㄕㄟˊ） --------------------
+  {
+    id: "d_zy_wai",
+    subject: "國語",
+    cat: "zh_zhuyin",
+    tag: "🎧 注音特訓",
+    mode: "listen",
+    prompt: "🎧 聽聽看：「外」向的「外」，注音是哪一個？",
+    speech: "外向的外，裡外的外！請挑出正確的注音！",
+    options: ["ㄨㄞˋ", "ㄨㄢˋ", "ㄨㄟˋ", "ㄨㄤˋ"],
+    answer: 0,
+    hint: "張大嘴唸唸看：ㄨ～ㄞˋ，外（四聲）！是 ㄞ 不是 ㄢ 喔！"
+  },
+  {
+    id: "d_zy_duo",
+    subject: "國語",
+    cat: "zh_zhuyin",
+    tag: "🎧 注音特訓",
+    mode: "listen",
+    prompt: "🎧 聽聽看：一「朵」花的「朵」，注音是哪一個？",
+    speech: "一朵花的朵！請挑出正確的注音！",
+    options: ["ㄉㄨㄛˇ", "ㄉㄛˇ", "ㄉㄨㄛˋ", "ㄊㄨㄛˇ"],
+    answer: 0,
+    hint: "不能漏掉中間的「ㄨ」喔！ㄉ～ㄨ～ㄛˇ，三聲朵！"
+  },
+  {
+    id: "d_zy_cong",
+    subject: "國語",
+    cat: "zh_zhuyin",
+    tag: "🎧 注音特訓",
+    mode: "listen",
+    prompt: "🎧 聽聽看：「從」頭的「從」，注音是哪一個？",
+    speech: "從頭的從！請挑出正確的注音！",
+    options: ["ㄘㄨㄥˊ", "ㄔㄨㄥˊ", "ㄗㄨㄥˊ", "ㄘㄥˊ"],
+    answer: 0,
+    hint: "「從」不用捲舌喔！是 ㄘ～ㄨㄥˊ（二聲）！"
+  },
+  {
+    id: "d_zy_shei",
+    subject: "國語",
+    cat: "zh_zhuyin",
+    tag: "🎧 注音特訓",
+    mode: "listen",
+    prompt: "🎧 聽聽看：「誰」的書包？「誰」的注音是哪一個？",
+    speech: "這是誰的誰！請挑出正確的注音！",
+    options: ["ㄕㄟˊ", "ㄙㄟˊ", "ㄕㄨㄟˇ", "ㄕㄟˇ"],
+    answer: 0,
+    hint: "「誰」要捲舌而且是二聲：ㄕ～ㄟˊ！"
+  },
+
+  // -------------------- C. 二橋國小第一、二課考卷全數錯題（13 題） --------------------
+  {
+    id: "d_ex_gai",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "🔍 找錯字",
+    mode: "text",
+    prompt: "改錯字：「妹妹一『哥』人在畫圖。」錯字「哥」要改成哪個字？",
+    speech: "妹妹一哥人在畫圖，錯字哥要改成哪一個國字？",
+    options: ["個", "各", "歌", "這"],
+    answer: 0,
+    hint: "數人數的時候要用「一個人的個」（亻＋固）喔！"
+  },
+  {
+    id: "d_ex_c2",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "🧩 詞語密碼",
+    mode: "text",
+    prompt: "「爺爺要我陪他出去□□□。」哪一個詞語【不能】填進去？",
+    speech: "爺爺要我陪他出去空格，下面哪一個詞語不能填進去？",
+    options: ["拍一拍", "看一看", "跑一跑", "走一走"],
+    answer: 0,
+    hint: "出去可以走一走、跑一跑、看一看，但不會說「出去拍一拍」喔！"
+  },
+  {
+    id: "d_ex_c4",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "❓ 語氣密碼",
+    mode: "text",
+    prompt: "下面哪一個句子有【疑問（發問）】的語氣？",
+    speech: "下面哪一個句子有疑問發問的語氣？",
+    options: ["這是誰的？", "這是我的。", "這是你的。", "這是他的。"],
+    answer: 0,
+    hint: "問不知道是「誰的」才有疑問語氣，結尾還會加上問號「？」喔！"
+  },
+  {
+    id: "d_ex_c5",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "📖 課文密碼",
+    mode: "text",
+    prompt: "《拍拍手》這一課裡，小朋友玩拍手遊戲時怎麼拍？",
+    speech: "拍拍手這一課裡，小朋友玩拍手遊戲的時候，會怎麼樣拍？",
+    options: ["左右上下都要拍", "只拍右邊三下", "只拍左邊三下", "不用拍手"],
+    answer: 0,
+    hint: "想想課文：「上上下下，左左右右，拍拍手！」所以左右上下都要拍！"
+  },
+  {
+    id: "d_ex_c6",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "💡 禮貌密碼",
+    mode: "text",
+    prompt: "遇到下面哪一種事情，我們【不應該】拍手？",
+    speech: "遇到下面哪一種事情，我們不應該拍手？",
+    options: ["同學傷心時", "表演精采時", "有人上臺領獎時", "歡迎新同學時"],
+    answer: 0,
+    hint: "同學傷心難過時要溫柔安慰他，不可以拍手喔！"
+  },
+  {
+    id: "d_ex_c8",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "📖 課文密碼",
+    mode: "text",
+    prompt: "《這是誰的》課文最後說「多了一個，這是誰的？」是什麼意思？",
+    speech: "這是誰的課文最後說，多了一個，這是誰的？這句話是什麼意思？",
+    options: ["每人分到三個，多了一個沒人拿", "積木剛好分完", "每個人都分到四個", "有一個人少拿了一個"],
+    answer: 0,
+    hint: "課文裡你三個、我三個、他三個，分完九個後還多出一個沒人拿喔！"
+  },
+  {
+    id: "d_ex_c9",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "🧩 句子重組",
+    mode: "text",
+    prompt: "下面哪一個句子的語句順序是【正確】的？",
+    speech: "下面哪一個句子的語句順序是正確的？",
+    options: ["這是誰的鉛筆？", "鉛筆這是誰的？", "誰的鉛筆這是？", "這是鉛筆誰的？"],
+    answer: 0,
+    hint: "唸唸看最順口的一句：「這是＋誰的＋鉛筆？」！"
+  },
+  {
+    id: "d_ex_c10",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "⚡ 動作密碼",
+    mode: "text",
+    prompt: "「你拍拍，他也拍。」這句話裡哪個字表示【動作】？",
+    speech: "你拍拍，他也拍，這句話裡的哪一個字表示動作？",
+    options: ["拍", "你", "他", "也"],
+    answer: 0,
+    hint: "「你」和「他」都是人，只有「拍」是用手做出來的動作喔！"
+  },
+  {
+    id: "d_ex_phrase",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "✍️ 照樣短語",
+    mode: "text",
+    prompt: "照樣配對：「（拍拍）（手）」，下面哪一組格式最正確？",
+    speech: "照著拍拍手的樣子寫短語，下面哪一組最正確？",
+    options: ["（點點）（頭）", "（高高）（大）", "（你我）（他）", "（早晚）（吃）"],
+    answer: 0,
+    hint: "秘訣：前面是「疊字動作」，後面是「身體部位」，所以「點點頭」或「揮揮手」最棒！"
+  },
+  {
+    id: "d_ex_sent",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "✍️ 照樣造句",
+    mode: "text",
+    prompt: "照樣造句：「你（拍拍），他也（拍）。」下面哪一句寫對了？",
+    speech: "照著你拍拍他也拍的樣子造句，下面哪一句寫對了？",
+    options: ["你跳跳，他也跳。", "你我，他也吃。", "你手，他也拍。", "你拍拍，我也看。"],
+    answer: 0,
+    hint: "注意看喔！前面是兩個一樣的動作「跳跳」，後面也要配同一個動作「跳」！"
+  },
+  {
+    id: "d_ex_read1",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "📚 故事密碼",
+    mode: "text",
+    prompt: "故事《一舉兩得的好事》：爸爸每天陪我走到公車站，請問我怎麼上學？",
+    speech: "爸爸每天會陪我一起走路到公車站，看著我上公車才放心離開。請問故事裡的我怎樣上學？",
+    options: ["爸爸陪我走到公車站再搭公車", "爸爸開車接送", "媽媽開車接送", "我自己走路上學"],
+    answer: 0,
+    hint: "故事第一句有說：爸爸每天陪我走到公車站，看著我上公車喔！"
+  },
+  {
+    id: "d_ex_read2",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "📚 故事密碼",
+    mode: "text",
+    prompt: "故事《一舉兩得的好事》：爸爸說陪你邊走邊聊天又能健身，他為什麼不開車？",
+    speech: "爸爸笑著說，開車雖然方便，但我更喜歡陪你邊走邊聊天，而且又可以健身！請問爸爸為什麼不開車？",
+    options: ["喜歡陪我邊走邊聊天又能健身", "因為開車很麻煩", "因為爸爸沒時間", "因為家裡沒有車"],
+    answer: 0,
+    hint: "爸爸很珍惜陪孩子一起走路聊天、又能強健身體的時光喔！"
+  },
+  {
+    id: "d_ex_read3",
+    subject: "國語",
+    cat: "zh_exam",
+    tag: "📚 故事密碼",
+    mode: "text",
+    prompt: "故事《一舉兩得的好事》：為什麼「我」覺得自己很幸福？",
+    speech: "聽了爸爸的話，我才真正感受到，有爸爸媽媽的陪伴真幸福！請問為什麼我覺得自己很幸福？",
+    options: ["因為有爸爸媽媽的陪伴", "因為有哥哥姐姐陪伴", "因為爸爸給我零用錢", "因為媽媽買新衣服"],
+    answer: 0,
+    hint: "故事最後一句寫著：「有爸爸、媽媽的陪伴，真幸福！」"
+  },
+
+  // -------------------- D. 數學第 9 單元《時鐘大地震》＋《白雪公主的一天》看時鐘特訓（5 題） --------------------
+  {
+    id: "d_clk_1230",
+    subject: "數學",
+    cat: "math_clock",
+    tag: "⏰ 時鐘大地震",
+    mode: "text",
+    clock: { h: 12, m: 30 },
+    prompt: "看時鐘：短針在 12 和 1 中間，長針指著 6，現在是幾點？",
+    speech: "看看時鐘，短針在 12 和 1 中間，長針指著 6，現在是幾點？",
+    options: ["12 點半", "1 點半", "12 點鐘", "6 點鐘"],
+    answer: 0,
+    hint: "長針指著 6 是「半」，短針剛走過 12 還沒到 1，所以是 12 點半！"
+  },
+  {
+    id: "d_clk_630",
+    subject: "數學",
+    cat: "math_clock",
+    tag: "⏰ 時鐘大地震",
+    mode: "text",
+    clock: { h: 6, m: 30 },
+    prompt: "看時鐘：短針在 6 和 7 中間，長針指著 6，現在是幾點？",
+    speech: "看看時鐘，短針在 6 和 7 中間，長針指著 6，現在是幾點？",
+    options: ["6 點半", "7 點半", "6 點鐘", "12 點半"],
+    answer: 0,
+    hint: "短針剛過 6 還沒到 7，長針在 6，合起來就是 6 點半！"
+  },
+  {
+    id: "d_clk_830",
+    subject: "數學",
+    cat: "math_clock",
+    tag: "⏰ 白雪公主",
+    mode: "text",
+    clock: { h: 8, m: 30 },
+    prompt: "小矮人出門工作囉！看看時鐘，現在是上午幾點？",
+    speech: "小矮人出門工作囉，看看時鐘，短針在 8 和 9 中間，長針指著 6，現在是上午幾點？",
+    options: ["8 點半", "9 點半", "8 點鐘", "6 點半"],
+    answer: 0,
+    hint: "短針在 8 和 9 中間、長針指著 6，就是 8 點半！"
+  },
+  {
+    id: "d_clk_230",
+    subject: "數學",
+    cat: "math_clock",
+    tag: "⏰ 白雪公主",
+    mode: "text",
+    clock: { h: 2, m: 30 },
+    prompt: "看看時鐘：短針在 2 和 3 中間，長針指著 6，是下午幾點？",
+    speech: "看看時鐘，短針在 2 和 3 中間，長針指著 6，是下午幾點？",
+    options: ["2 點半", "3 點半", "2 點鐘", "6 點鐘"],
+    answer: 0,
+    hint: "短針剛走過 2 還沒到 3，長針指著 6 就是 2 點半！"
+  },
+  {
+    id: "d_clk_order",
+    subject: "數學",
+    cat: "math_clock",
+    tag: "⏰ 先後順序",
+    mode: "text",
+    prompt: "上午 7 點吃早餐、中午 12 點聊天、下午 5 點回家，哪件事【最早】發生？",
+    speech: "上午 7 點吃早餐、中午 12 點聊天、下午 5 點回家，哪一件事最早發生？",
+    options: ["上午 7 點吃早餐", "中午 12 點聊天", "下午 5 點回家", "一樣早"],
+    answer: 0,
+    hint: "一天是從「上午 → 中午 → 下午」照順序排的，上午 7 點最早喔！"
+  },
+
+  // -------------------- E. 英語聯絡簿（2026/12/30 Write S K O W T 必練 5 字母！） --------------------
+  {
+    id: "d_en_S",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 字母特訓",
+    mode: "listen",
+    prompt: "🎧 聽發音挑對的英文單字（字母 S）！",
+    speech: "S, sun, sun",
+    speechLang: "en-US",
+    options: ["☀️ sun", "🐯 tiger", "⌚ watch", "🐙 octopus"],
+    answer: 0,
+    hint: "S is for sun！發 /s/ 的音，溫暖的太陽！"
+  },
+  {
+    id: "d_en_K",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 字母特訓",
+    mode: "listen",
+    prompt: "🎧 聽發音挑對的英文單字（字母 K）！",
+    speech: "K, key, key",
+    speechLang: "en-US",
+    options: ["🔑 key", "☀️ sun", "🐙 octopus", "🐯 tiger"],
+    answer: 0,
+    hint: "K is for key！發 /k/ 的音，就是我們遊戲裡的金鑰匙！"
+  },
+  {
+    id: "d_en_O",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 字母特訓",
+    mode: "listen",
+    prompt: "🎧 聽發音挑對的英文單字（字母 O）！",
+    speech: "O, octopus, octopus",
+    speechLang: "en-US",
+    options: ["🐙 octopus", "🔑 key", "⌚ watch", "☀️ sun"],
+    answer: 0,
+    hint: "O is for octopus！圓圓的大頭小章魚！"
+  },
+  {
+    id: "d_en_W",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 字母特訓",
+    mode: "listen",
+    prompt: "🎧 聽發音挑對的英文單字（字母 W）！",
+    speech: "W, watch, watch",
+    speechLang: "en-US",
+    options: ["⌚ watch", "🐯 tiger", "🔑 key", "☀️ sun"],
+    answer: 0,
+    hint: "W is for watch！戴在手上的手錶！"
+  },
+  {
+    id: "d_en_T",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 字母特訓",
+    mode: "listen",
+    prompt: "🎧 聽發音挑對的英文單字（字母 T）！",
+    speech: "T, tiger, tiger",
+    speechLang: "en-US",
+    options: ["🐯 tiger", "⌚ watch", "🐙 octopus", "🔑 key"],
+    answer: 0,
+    hint: "T is for tiger！帥氣的小老虎！"
+  }
+];
+
+// =========================================================================
+// 10 大階段完整配置（每階段 5 關，共 50 關；每階段配 1 首恩恩歌單＋進化神槍＋5 題測驗）
+// 已將恩恩最常錯的聽寫紅圈字、考卷觀念題、SVG 真實時鐘圖與英文 SKOWT 直接升級進主線！
+// =========================================================================
 const CAMPAIGN_STAGES = [
   {
     stage: 1,
@@ -51,45 +646,46 @@ const CAMPAIGN_STAGES = [
         subject: "國語",
         tag: "🎧 聲波密碼",
         mode: "listen",
-        prompt: "🎧 聽聽看唸哪個字，挑出正確的【國字】！",
-        speech: "拍手的拍！請挑出國字，拍！",
-        options: ["拍", "手", "左", "右"],
+        prompt: "🎧 聽聲音挑詞語：「（　）我的小書包。」",
+        speech: "這是我的小書包！請挑出詞語，這是！",
+        options: ["這是", "送是", "這走", "過是"],
         answer: 0,
-        hint: "「拍手」要用手去拍，所以左邊有一個提手旁「扌」喔！"
+        hint: "「這」裡面是言＋外面辶；「是」上面是日喔！"
       },
       {
         id: "q3",
         subject: "數學",
-        tag: "⚡ 拆解密碼",
+        tag: "⏰ 時光密碼",
         mode: "text",
-        prompt: "8 可以分成 3 和幾？",
-        speech: "8 可以分成 3 和幾？",
-        options: ["4", "5", "6", "3"],
+        clock: { h: 2, m: 0 },
+        prompt: "看看時鐘：短針指著 2，長針指著 12，現在是幾點？",
+        speech: "看看時鐘，短針指著 2，長針指著 12，現在是幾點？",
+        options: ["12 點鐘", "2 點鐘", "2 點半", "6 點鐘"],
         answer: 1,
-        hint: "想一想，3 再加上幾會變成 8 呢？"
+        hint: "長針指著 12 就是整點，看短針指著 2 就是 2 點鐘！"
       },
       {
         id: "q4",
         subject: "國語",
-        tag: "✍️ 神筆密碼",
+        tag: "❓ 語氣密碼",
         mode: "text",
-        prompt: "寫國字「口」時，一共要分幾筆寫？",
-        speech: "寫國字口的時候，一共要分成幾筆寫？",
-        options: ["1 筆", "2 筆", "3 筆", "4 筆"],
+        prompt: "下面哪一個句子有【疑問】的語氣？",
+        speech: "下面哪一個句子有疑問的語氣？",
+        options: ["這是我的。", "這是你的。", "這是誰的？", "這是他的。"],
         answer: 2,
-        hint: "小秘訣：「口」不能一圈畫完，要分 3 筆寫喔！"
+        hint: "問不知道是「誰的」才有疑問語氣，結尾配問號「？」喔！"
       },
       {
         id: "q5",
         subject: "英語",
         tag: "🌍 星際暗號",
         mode: "listen",
-        prompt: "🎧 聽英文單字發音，挑出對的字！",
-        speech: "apple, apple",
+        prompt: "🎧 聽英文發音，挑出對的字母單字！",
+        speech: "S, sun, sun",
         speechLang: "en-US",
-        options: ["🍎 apple", "🐜 ant", "🐱 cat", "🐶 dog"],
+        options: ["☀️ sun", "🐜 ant", "🐱 cat", "🐶 dog"],
         answer: 0,
-        hint: "A is for apple！香甜脆脆的蘋果！"
+        hint: "S is for sun！高掛天空的太陽！"
       }
     ]
   },
@@ -125,45 +721,46 @@ const CAMPAIGN_STAGES = [
         subject: "國語",
         tag: "🎧 聲波密碼",
         mode: "listen",
-        prompt: "🎧 聽聲音挑國字：哪一個是「ㄗㄨㄛˇ」？",
-        speech: "左邊的左！請挑出國字，左！",
-        options: ["右", "左", "上", "下"],
+        prompt: "🎧 聽聲音挑詞語：「這枝筆是（　）？」",
+        speech: "這枝筆是誰的？請挑出詞語，誰的！",
+        options: ["推的", "誰的", "左的", "右的"],
         answer: 1,
-        hint: "「左」下面是一個「工」，「右」下面是「口」喔！"
+        hint: "問人是「誰」會開口說話，所以左邊有言字旁「言」喔！"
       },
       {
         id: "q8",
         subject: "數學",
-        tag: "🌟 冒險任務",
+        tag: "⏰ 時光密碼",
         mode: "text",
-        prompt: "小英雄有 7 顆能量糖，送夥伴 2 顆，還剩幾顆？",
-        speech: "小英雄有 7 顆能量糖，送給夥伴 2 顆，還剩幾顆？",
-        options: ["9 顆", "5 顆", "4 顆", "6 顆"],
+        clock: { h: 12, m: 30 },
+        prompt: "看看時鐘：短針在 12 和 1 中間，長針指著 6，是幾點？",
+        speech: "看看時鐘，短針在 12 和 1 中間，長針指著 6，現在是幾點？",
+        options: ["1 點半", "12 點半", "12 點鐘", "6 點鐘"],
         answer: 1,
-        hint: "先想變多還是變少？給出去變少了，要用減法：7 減 2！"
+        hint: "長針指著 6 是「半」，短針剛過 12 還沒到 1，就是 12 點半！"
       },
       {
         id: "q9",
         subject: "國語",
         tag: "🎧 聲波密碼",
         mode: "listen",
-        prompt: "🎧 聽聽看：「分」享的注音是哪一個？",
-        speech: "分享的分！請挑出正確的注音！",
-        options: ["ㄈㄥ", "ㄈㄣ", "ㄆㄣ", "ㄅㄣ"],
+        prompt: "🎧 聽聽看：「外」向的注音是哪一個？",
+        speech: "外向的外，裡外的外！請挑出正確的注音！",
+        options: ["ㄨㄢˋ", "ㄨㄞˋ", "ㄨㄤˋ", "ㄨㄟˋ"],
         answer: 1,
-        hint: "唸唸看：ㄈ～ㄣ，分！不是 ㄈㄥ 喔！"
+        hint: "唸唸看：ㄨ～ㄞˋ，外！是 ㄞ 不是 ㄢ 喔！"
       },
       {
         id: "q10",
         subject: "英語",
         tag: "🌍 星際暗號",
         mode: "listen",
-        prompt: "🎧 聽英文發音，挑出正確的動物單字！",
-        speech: "bird, bird",
+        prompt: "🎧 聽英文發音，挑出正確的單字！",
+        speech: "K, key, key",
         speechLang: "en-US",
-        options: ["👦 boy", "🐦 bird", "🐜 ant", "🍎 apple"],
+        options: ["🐦 bird", "🔑 key", "🐜 ant", "🍎 apple"],
         answer: 1,
-        hint: "B is for bird！在天空飛的小鳥！"
+        hint: "K is for key！打怪就能拿到的金鑰匙！"
       }
     ]
   },
@@ -197,13 +794,13 @@ const CAMPAIGN_STAGES = [
       {
         id: "q12",
         subject: "國語",
-        tag: "✍️ 神筆密碼",
+        tag: "🔍 找錯字",
         mode: "text",
-        prompt: "寫國字「日」時，最後一筆要寫哪裡？",
-        speech: "寫國字日的時候，最後一筆要寫哪裡？",
-        options: ["最底下的橫", "中間的橫", "左邊的豎", "上面的橫"],
+        prompt: "改錯字：「妹妹一『哥』人在畫圖。」要改成哪個國字？",
+        speech: "妹妹一哥人在畫圖，錯字哥要改成哪一個國字？",
+        options: ["個", "各", "歌", "這"],
         answer: 0,
-        hint: "記住口訣：先寫裡面那一橫，最後再把底下封口喔！"
+        hint: "「一個人」要用單人旁的「個」喔！"
       },
       {
         id: "q13",
@@ -219,13 +816,13 @@ const CAMPAIGN_STAGES = [
       {
         id: "q14",
         subject: "國語",
-        tag: "🎧 聲波密碼",
-        mode: "listen",
-        prompt: "🎧 聽聲音挑國字：「這枝筆是（　）的？」",
-        speech: "這枝筆是誰的？請挑出國字，誰！",
-        options: ["誰", "拍", "高", "路"],
+        tag: "🧩 句子重組",
+        mode: "text",
+        prompt: "下面哪一個句子的順序是【正確】的？",
+        speech: "下面哪一個句子的順序是正確的？",
+        options: ["這是誰的鉛筆？", "鉛筆這是誰的？", "誰的鉛筆這是？", "這是鉛筆誰的？"],
         answer: 0,
-        hint: "問人的時候會說話，所以「誰」左邊有言字旁「讠／言」喔！"
+        hint: "唸唸看最順口的一句：「這是誰的鉛筆？」！"
       },
       {
         id: "q15",
@@ -233,11 +830,11 @@ const CAMPAIGN_STAGES = [
         tag: "🌍 星際暗號",
         mode: "listen",
         prompt: "🎧 聽英文發音，挑出正確單字！",
-        speech: "cat, cat",
+        speech: "O, octopus, octopus",
         speechLang: "en-US",
-        options: ["☕ cup", "🐱 cat", "🐶 dog", "🦆 duck"],
+        options: ["☕ cup", "🐙 octopus", "🐶 dog", "🦆 duck"],
         answer: 1,
-        hint: "C is for cat！喵喵叫的小貓咪！"
+        hint: "O is for octopus！八隻腳的小章魚！"
       }
     ]
   },
@@ -273,33 +870,34 @@ const CAMPAIGN_STAGES = [
         subject: "國語",
         tag: "🎧 聲波密碼",
         mode: "listen",
-        prompt: "🎧 聽聽看：「秋」千的注音是哪一個？",
-        speech: "秋千的秋！請挑出正確的注音！",
-        options: ["ㄐㄧㄡ", "ㄑㄧㄡ", "ㄒㄧㄡ", "ㄑㄧㄣ"],
+        prompt: "🎧 聽聽看：一「朵」花的注音是哪一個？",
+        speech: "一朵花的朵！請挑出正確的注音！",
+        options: ["ㄉㄛˇ", "ㄉㄨㄛˇ", "ㄊㄨㄛˇ", "ㄉㄨㄛˋ"],
         answer: 1,
-        hint: "唸唸看：ㄑ～ㄧㄡ，秋天的秋！"
+        hint: "別忘了中間的「ㄨ」！ㄉ～ㄨ～ㄛˇ，三聲朵！"
       },
       {
         id: "q18",
         subject: "數學",
-        tag: "🌟 冒險任務",
+        tag: "⏰ 時光密碼",
         mode: "text",
-        prompt: "冰箱有 6 顆蛋，媽媽又買 4 顆，共有幾顆？",
-        speech: "冰箱原本有 6 顆蛋，媽媽又買了 4 顆，現在共有幾顆？",
-        options: ["2 顆", "9 顆", "10 顆", "8 顆"],
+        clock: { h: 6, m: 30 },
+        prompt: "看看時鐘：短針在 6 和 7 中間，長針指著 6，是幾點？",
+        speech: "看看時鐘，短針在 6 和 7 中間，長針指著 6，現在是幾點？",
+        options: ["7 點半", "6 點鐘", "6 點半", "12 點半"],
         answer: 2,
-        hint: "媽媽又買了，蛋變多了！用加法：6 加 4！"
+        hint: "長針指著 6 是「半」，短針剛過 6 還沒到 7，所以是 6 點半！"
       },
       {
         id: "q19",
         subject: "國語",
         tag: "🎧 聲波密碼",
         mode: "listen",
-        prompt: "🎧 聽聲音挑詞語：「我和好（　）一起玩。」",
-        speech: "我和好朋友一起玩！請挑出詞語，朋友！",
-        options: ["朋友", "青蛙", "大門", "小路"],
+        prompt: "🎧 聽聲音挑詞語：「謝謝你來（　）！」",
+        speech: "謝謝你來陪玩！請挑出詞語，陪玩！",
+        options: ["陪玩", "青蛙", "大門", "小路"],
         answer: 0,
-        hint: "兩個月亮排在一起是「朋」，好夥伴就是「朋友」！"
+        hint: "「陪」左邊是耳朵旁「阝」，「玩」左邊是王字旁喔！"
       },
       {
         id: "q20",
@@ -307,11 +905,11 @@ const CAMPAIGN_STAGES = [
         tag: "🌍 星際暗號",
         mode: "listen",
         prompt: "🎧 聽英文發音，挑出正確單字！",
-        speech: "dog, dog",
+        speech: "W, watch, watch",
         speechLang: "en-US",
-        options: ["🦆 duck", "🐦 bird", "🐶 dog", "👦 boy"],
+        options: ["🦆 duck", "🐦 bird", "⌚ watch", "👦 boy"],
         answer: 2,
-        hint: "D is for dog！汪汪叫的小狗！"
+        hint: "W is for watch！看時間的手錶！"
       }
     ]
   },
@@ -345,13 +943,13 @@ const CAMPAIGN_STAGES = [
       {
         id: "q22",
         subject: "國語",
-        tag: "✍️ 神筆密碼",
+        tag: "⚡ 動作密碼",
         mode: "text",
-        prompt: "寫國字「橫畫（一）」時，正確方向是？",
-        speech: "寫國字橫畫的時候，正確方向是哪邊到哪邊？",
-        options: ["從右寫到左", "從左寫到右", "從下寫到上", "隨便都可以"],
+        prompt: "「你拍拍，他也拍。」哪一個字表示【動作】？",
+        speech: "你拍拍，他也拍，這句話裡的哪一個字表示動作？",
+        options: ["你", "拍", "他", "也"],
         answer: 1,
-        hint: "小秘訣：所有橫畫一律「由左往右」寫喔！"
+        hint: "「你、他」都是人，只有「拍」是用手做出來的動作！"
       },
       {
         id: "q23",
@@ -381,11 +979,11 @@ const CAMPAIGN_STAGES = [
         tag: "🌍 星際暗號",
         mode: "listen",
         prompt: "🎧 聽英文發音，挑出正確單字！",
-        speech: "elephant, elephant",
+        speech: "T, tiger, tiger",
         speechLang: "en-US",
-        options: ["🥚 egg", "🐟 fish", "🐘 elephant", "🪭 fan"],
+        options: ["🥚 egg", "🐟 fish", "🐯 tiger", "🪭 fan"],
         answer: 2,
-        hint: "E is for elephant！長鼻子的大象！"
+        hint: "T is for tiger！威風凜凜的小老虎！"
       }
     ]
   },
@@ -421,11 +1019,11 @@ const CAMPAIGN_STAGES = [
         subject: "國語",
         tag: "🎧 聲波密碼",
         mode: "listen",
-        prompt: "🎧 聽聲音挑國字：哪一個是「ㄌㄧㄤˇ」？",
-        speech: "兩個人的兩！請挑出國字，兩！",
-        options: ["人", "兩", "拉", "找"],
+        prompt: "🎧 聽聲音挑詞語：「教室（　）都很乾淨。」",
+        speech: "教室裡外都很乾淨！請挑出詞語，裡外！",
+        options: ["理外", "裡外", "裡處", "禮外"],
         answer: 1,
-        hint: "屋簷裡面住著兩個人，就是「兩」字！"
+        hint: "「裡」左邊是衣字旁「衤」（有兩點！），右邊是「里」喔！"
       },
       {
         id: "q28",
@@ -441,25 +1039,25 @@ const CAMPAIGN_STAGES = [
       {
         id: "q29",
         subject: "國語",
-        tag: "🎧 聲波密碼",
-        mode: "listen",
-        prompt: "🎧 聽聲音挑國字：「一（　）青蛙跳進水裡。」",
-        speech: "一隻青蛙跳進水裡！請挑出國字，隻！",
-        options: ["朵", "隻", "個", "把"],
+        tag: "💡 禮貌密碼",
+        mode: "text",
+        prompt: "遇到下面哪一種事情，我們【不應該】拍手？",
+        speech: "遇到下面哪一種事情，我們不應該拍手？",
+        options: ["表演精采時", "同學傷心時", "有人領獎時", "歡迎新同學時"],
         answer: 1,
-        hint: "小動物常用「隻」來數喔：一隻青蛙！"
+        hint: "同學傷心難過時要安慰他，不可以拍手喔！"
       },
       {
         id: "q30",
         subject: "英語",
         tag: "🌍 星際暗號",
-        mode: "listen",
-        prompt: "🎧 聽英文發音，挑出正確單字！",
-        speech: "fish, fish",
+        mode: "text",
+        prompt: "大寫字母「K」的小寫是哪一個？",
+        speech: "K",
         speechLang: "en-US",
-        options: ["🪭 fan", "🐟 fish", "🐦 bird", "🐜 ant"],
+        options: ["h", "k", "t", "w"],
         answer: 1,
-        hint: "F is for fish！在水裡游的小魚！"
+        hint: "小寫 k 跟大寫 K 長得很像，只是右邊兩筆比較矮喔！"
       }
     ]
   },
@@ -484,22 +1082,23 @@ const CAMPAIGN_STAGES = [
         subject: "數學",
         tag: "⏰ 時光密碼",
         mode: "text",
-        prompt: "短針指著 7，長針指著 12，現在是幾點？",
-        speech: "時鐘上，短針指著 7，長針指著 12，現在是幾點鐘？",
-        options: ["12 點鐘", "7 點鐘", "7 點半", "6 點鐘"],
+        clock: { h: 8, m: 0 },
+        prompt: "看看時鐘：短針指著 8，長針指著 12，現在是幾點？",
+        speech: "看看時鐘，短針指著 8，長針指著 12，現在是幾點鐘？",
+        options: ["12 點鐘", "8 點鐘", "8 點半", "6 點鐘"],
         answer: 1,
-        hint: "長針指著 12 就是整點，看短針指著 7 就是 7 點鐘！"
+        hint: "長針指著 12 就是整點，看短針指著 8 就是 8 點鐘！"
       },
       {
         id: "q32",
         subject: "國語",
-        tag: "🎧 聲波密碼",
-        mode: "listen",
-        prompt: "🎧 聽聽看：「什」麼的注音是哪一個？",
-        speech: "什麼的什！請挑出正確的注音！",
-        options: ["ㄕㄣˊ", "ㄕㄜˊ", "ㄙㄜˊ", "ㄕㄥˊ"],
+        tag: "🧩 詞語密碼",
+        mode: "text",
+        prompt: "「爺爺要我陪他出去□□□。」哪一個【不能】填進去？",
+        speech: "爺爺要我陪他出去空格，哪一個詞語不能填進去？",
+        options: ["看一看", "拍一拍", "跑一跑", "走一走"],
         answer: 1,
-        hint: "課本裡的「什麼」唸「ㄕㄜˊ ˙ㄇㄜ」喔！"
+        hint: "出去走一走、跑一跑、看一看都可以，但不會說「出去拍一拍」喔！"
       },
       {
         id: "q33",
@@ -515,25 +1114,25 @@ const CAMPAIGN_STAGES = [
       {
         id: "q34",
         subject: "國語",
-        tag: "🧩 配對密碼",
-        mode: "text",
-        prompt: "相反詞配對：「裡面」的相反詞是？",
-        speech: "裡面的相反詞是什麼？",
-        options: ["前面", "外面", "上面", "後面"],
+        tag: "🎧 聲波密碼",
+        mode: "listen",
+        prompt: "🎧 聽聲音挑詞語：「今天（　）好天氣！」",
+        speech: "今天又是好天氣！請挑出詞語，又是！",
+        options: ["有是", "又是", "右是", "友是"],
         answer: 1,
-        hint: "門的裡面和門的「外面」是相反的喔！"
+        hint: "再一次要用「又」（又是好天氣），不要跟「有」搞混喔！"
       },
       {
         id: "q35",
         subject: "英語",
         tag: "🌍 星際暗號",
         mode: "text",
-        prompt: "大寫字母「D」的小寫是哪一個？",
-        speech: "D",
+        prompt: "大寫字母「W」的小寫是哪一個？",
+        speech: "W",
         speechLang: "en-US",
-        options: ["b", "d", "p", "g"],
+        options: ["m", "w", "u", "v"],
         answer: 1,
-        hint: "小寫 d 的肚子朝左邊，跟 b 剛好相反喔！"
+        hint: "小寫 w 是兩個尖角朝下，跟倒過來的 m 不一樣喔！"
       }
     ]
   },
@@ -558,8 +1157,9 @@ const CAMPAIGN_STAGES = [
         subject: "數學",
         tag: "⏰ 時光密碼",
         mode: "text",
-        prompt: "短針在 3 和 4 中間，長針指著 6，是幾點？",
-        speech: "時鐘上，短針在 3 和 4 中間，長針指著 6，現在是幾點？",
+        clock: { h: 3, m: 30 },
+        prompt: "看看時鐘：短針在 3 和 4 中間，長針指著 6，是幾點？",
+        speech: "看看時鐘，短針在 3 和 4 中間，長針指著 6，現在是幾點？",
         options: ["4 點半", "3 點鐘", "3 點半", "6 點鐘"],
         answer: 2,
         hint: "長針指著 6 是「半」，短針剛過 3 還沒到 4，所以是 3 點半！"
@@ -567,13 +1167,13 @@ const CAMPAIGN_STAGES = [
       {
         id: "q37",
         subject: "國語",
-        tag: "🧩 配對密碼",
-        mode: "text",
-        prompt: "相反詞配對：「早上」的相反詞是？",
-        speech: "早上的相反詞是什麼？",
-        options: ["晚上", "中午", "明天", "昨天"],
+        tag: "🎧 聲波密碼",
+        mode: "listen",
+        prompt: "🎧 聽聲音挑詞語：「（　）都要記得刷牙。」",
+        speech: "早晚都要記得刷牙！請挑出詞語，早晚！",
+        options: ["早晚", "草晚", "早免", "日免"],
         answer: 0,
-        hint: "太陽出來是早上，月亮出來是「晚上」！"
+        hint: "「早」上面是日、「晚」左邊也是日，都跟太陽時間有關！"
       },
       {
         id: "q38",
@@ -595,19 +1195,19 @@ const CAMPAIGN_STAGES = [
         speech: "路邊開了一朵白花！請挑出國字，朵！",
         options: ["隻", "朵", "條", "本"],
         answer: 1,
-        hint: "數花的時候用「朵」：一朵花！"
+        hint: "數花的時候用「朵」：一朵花（上面是几，下面是木）！"
       },
       {
         id: "q40",
         subject: "英語",
         tag: "🌍 星際暗號",
-        mode: "listen",
-        prompt: "🎧 聽英文發音，挑出正確單字！",
-        speech: "egg, egg",
+        mode: "text",
+        prompt: "大寫字母「T」的小寫是哪一個？",
+        speech: "T",
         speechLang: "en-US",
-        options: ["🥚 egg", "☕ cup", "🐱 cat", "🐟 fish"],
+        options: ["t", "f", "l", "i"],
         answer: 0,
-        hint: "E is for egg！營養好吃的蛋！"
+        hint: "小寫 t 像一個十字架，底端微微向右彎喔！"
       }
     ]
   },
@@ -641,32 +1241,33 @@ const CAMPAIGN_STAGES = [
       {
         id: "q42",
         subject: "國語",
-        tag: "🎧 聲波密碼",
-        mode: "listen",
-        prompt: "🎧 聽聽看：「長」短的注音是哪一個？",
-        speech: "長短的長！請挑出正確的注音！",
-        options: ["ㄓㄤˇ", "ㄔㄤˊ", "ㄘㄤˊ", "ㄔㄤˇ"],
+        tag: "✍️ 照樣造句",
+        mode: "text",
+        prompt: "照樣造句：「你（拍拍），他也（拍）。」哪一句寫對了？",
+        speech: "照著你拍拍他也拍的樣子造句，下面哪一句寫對了？",
+        options: ["你我，他也吃。", "你跳跳，他也跳。", "你手，他也拍。", "你拍拍，我也看。"],
         answer: 1,
-        hint: "小路很長、長短的「長」唸 ㄔㄤˊ（二聲）喔！"
+        hint: "前後要配同一個動作喔：「你跳跳，他也跳。」！"
       },
       {
         id: "q43",
         subject: "數學",
-        tag: "🌟 冒險任務",
+        tag: "⏰ 白雪公主",
         mode: "text",
-        prompt: "樹上有 4 隻鳥，又飛來 5 隻，共有幾隻？",
-        speech: "樹上有 4 隻小鳥，又飛來了 5 隻，現在共有幾隻？",
-        options: ["1 隻", "8 隻", "9 隻", "10 隻"],
+        clock: { h: 1, m: 30 },
+        prompt: "看看時鐘：短針在 1 和 2 中間，長針指著 6，現在是幾點？",
+        speech: "看看時鐘，短針在 1 和 2 中間，長針指著 6，現在是幾點？",
+        options: ["2 點半", "1 點鐘", "1 點半", "6 點鐘"],
         answer: 2,
-        hint: "又飛來了代表變多，用加法：4 加 5 等於 9！"
+        hint: "短針剛走過 1 還沒到 2，長針指著 6 就是 1 點半！"
       },
       {
         id: "q44",
         subject: "國語",
         tag: "🎧 聲波密碼",
         mode: "listen",
-        prompt: "🎧 聽聽看：「走」路的注音是哪一個？",
-        speech: "走路的走！請挑出正確的注音！",
+        prompt: "🎧 聽聽看：「走」在前面的「走」，注音是哪一個？",
+        speech: "走在前面的走！請挑出正確的注音！",
         options: ["ㄓㄡˇ", "ㄗㄡˇ", "ㄘㄡˇ", "ㄗㄨㄛˇ"],
         answer: 1,
         hint: "走路的「走」不用捲舌，是 ㄗㄡˇ！"
@@ -675,13 +1276,13 @@ const CAMPAIGN_STAGES = [
         id: "q45",
         subject: "英語",
         tag: "🌍 星際暗號",
-        mode: "listen",
-        prompt: "🎧 聽英文發音，挑出正確單字！",
-        speech: "duck, duck",
+        mode: "text",
+        prompt: "大寫字母「S」的小寫是哪一個？",
+        speech: "S",
         speechLang: "en-US",
-        options: ["🐶 dog", "☕ cup", "🦆 duck", "🥚 egg"],
+        options: ["c", "z", "s", "o"],
         answer: 2,
-        hint: "D is for duck！呱呱叫的小鴨子！"
+        hint: "小寫 s 跟大寫 S 長得一模一樣，只是個子比較小喔！"
       }
     ]
   },
@@ -706,44 +1307,45 @@ const CAMPAIGN_STAGES = [
         subject: "數學",
         tag: "⏰ 時光密碼",
         mode: "text",
-        prompt: "時鐘上，哪一根針代表「幾點鐘」？",
-        speech: "時鐘上，哪一根針代表幾點鐘？",
-        options: ["長長的針", "短短的針", "細細的針", "數字 12"],
+        clock: { h: 10, m: 0 },
+        prompt: "看看時鐘：短針指著 10，長針指著 12，現在是幾點？",
+        speech: "看看時鐘，短針指著 10，長針指著 12，現在是幾點鐘？",
+        options: ["12 點鐘", "10 點鐘", "10 點半", "2 點鐘"],
         answer: 1,
-        hint: "口訣記起來：短針看幾點，長針看幾分！"
+        hint: "長針指著 12 是整點，看短針指著 10 就是 10 點鐘！"
       },
       {
         id: "q47",
         subject: "國語",
-        tag: "🎧 聲波密碼",
-        mode: "listen",
-        prompt: "🎧 聽聽看：「紅」花的注音是哪一個？",
-        speech: "紅花的紅！請挑出正確的注音！",
-        options: ["ㄏㄨㄥˊ", "ㄏㄥˊ", "ㄍㄨㄥˊ", "ㄎㄨㄥˊ"],
+        tag: "📚 故事密碼",
+        mode: "text",
+        prompt: "故事《一舉兩得的好事》：為什麼爸爸喜歡走路陪我上學？",
+        speech: "故事一舉兩得的好事裡，為什麼爸爸喜歡走路陪我上學？",
+        options: ["能邊走邊聊天又能健身", "因為家裡沒有車", "因為想省公車錢", "因為開車會遲到"],
         answer: 0,
-        hint: "紅色的紅：ㄏ～ㄨㄥˊ，二聲紅！"
+        hint: "邊走邊聊天又能強健身體，這就是「一舉兩得」的好事喔！"
       },
       {
         id: "q48",
         subject: "數學",
-        tag: "🌟 冒險任務",
+        tag: "⏰ 先後順序",
         mode: "text",
-        prompt: "籃子有 9 顆蘋果，吃掉 6 顆，還剩幾顆？",
-        speech: "籃子裡有 9 顆蘋果，吃掉了 6 顆，還剩下幾顆？",
-        options: ["15 顆", "4 顆", "3 顆", "2 顆"],
+        prompt: "上午 8 點半出門、中午 12 點吃飯、下午 2 點半午休，哪件事【最後】發生？",
+        speech: "上午 8 點半出門、中午 12 點吃飯、下午 2 點半午休，哪一件事最後發生？",
+        options: ["上午 8 點半出門", "中午 12 點吃飯", "下午 2 點半午休", "一樣晚"],
         answer: 2,
-        hint: "吃掉就變少了，用減法：9 減 6 等於 3！"
+        hint: "一天照著「上午 → 中午 → 下午」前進，所以下午 2 點半最後發生！"
       },
       {
         id: "q49",
         subject: "國語",
         tag: "🎧 聲波密碼",
         mode: "listen",
-        prompt: "🎧 聽聲音挑詞語：「大家（　）去玩秋千！」",
-        speech: "大家一起去玩秋千！請挑出詞語，一起！",
-        options: ["一起", "什麼", "長短", "外面"],
+        prompt: "🎧 聽聲音挑詞語：「積木倒了，我們（　）再蓋！」",
+        speech: "積木倒了，我們從頭再蓋！請挑出詞語，從頭！",
+        options: ["從頭", "小路", "外向", "說開"],
         answer: 0,
-        hint: "大家共同做一件事，要用「一起」喔！"
+        hint: "重新開始就是「從頭」（兩人跟著走的從＋豆頁頭）！"
       },
       {
         id: "q50",
@@ -761,7 +1363,7 @@ const CAMPAIGN_STAGES = [
   }
 ];
 
-// 備用萬用熱血歌曲（萬一某首 YouTube 影片在該裝置被限制嵌入時自動接棒）
+// 備用萬用熱血歌曲（萬一某首音訊來源異常時自動接棒）
 const FALLBACK_TRACK = {
   title: "Soda Pop",
   artist: "Saja Boys（KPop Demon Hunters）",

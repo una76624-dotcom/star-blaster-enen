@@ -1971,6 +1971,51 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 2px;
   min-height: 62px;
+}
+
+/* ==================== 恩恩專屬「⚡ 密碼特訓」炫金暖橘按鈕 ==================== */
+.btn-drill {
+  border: none;
+  border-radius: 18px;
+  padding: 14px 20px;
+  font-size: 18px;
+  font-weight: 900;
+  color: #1f1404;
+  background: linear-gradient(135deg, #ffe066 0%, #ff9f1c 100%);
+  box-shadow: 0 5px 0 #b85d00, 0 8px 20px rgba(255, 159, 28, 0.35);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn-drill:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #b85d00, 0 4px 10px rgba(255, 159, 28, 0.25);
+}
+
+/* ==================== 數學第 9 單元「可愛 SVG 類比時鐘圖解」 ==================== */
+.quiz-clock-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+}
+
+.quiz-clock-svg {
+  width: clamp(118px, 24vw, 156px);
+  height: clamp(118px, 24vw, 156px);
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.38));
+}
+
+@media (max-height: 700px) {
+  .quiz-clock-wrap {
+    margin-bottom: 8px;
+  }
+  .quiz-clock-svg {
+    width: 108px;
+    height: 108px;
+  }
 }
