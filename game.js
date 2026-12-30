@@ -362,6 +362,7 @@ const EnergyMusicPlayer = {
   isPlaying: false,
   userPaused: false,
   isDucked: false,
+  pausedForQuiz: false, // 記錄是否因進入答題而暫停，答完題後無縫恢復原本音樂！
   externalMode: false, // true 代表交給平板 YT Music 背景播整張清單，遊戲絕不搶音軌！
   currentStageNum: 1,
   currentTrack: CAMPAIGN_STAGES[0].music,
@@ -399,7 +400,7 @@ const EnergyMusicPlayer = {
       this.audio.volume = 0.62;
       // 播完這首副歌精華立刻無縫接播恩恩清單的下一首原唱（10 首熱血原唱連續串燒，不會一直跳回同一句！）
       this.audio.addEventListener("ended", () => {
-        if (!this.userPaused && !this.externalMode && !LocalMusicVault.urls[this.currentStageNum]) {
+        if (!this.userPaused && !this.isDucked && !this.externalMode && !LocalMusicVault.urls[this.currentStageNum]) {
           this.nextTrack();
         }
       });
@@ -419,7 +420,7 @@ const EnergyMusicPlayer = {
       const r = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=1&country=${c}`);
       const d = await r.json();
       const fresh = d.results && d.results[0] && d.results[0].previewUrl;
-      if (fresh && this.audio && !this.userPaused && !this.externalMode) {
+      if (fresh && this.audio && !this.userPaused && !this.isDucked && !this.externalMode) {
         tr.audioUrl = fresh;
         this.audio.src = fresh;
         this.audio.play().catch(() => {});
@@ -442,13 +443,13 @@ const EnergyMusicPlayer = {
 
     if (forcePlay) this.userPaused = false;
     this.updateUI();
-    if (this.userPaused) return;
+    if (this.userPaused || this.isDucked) return;
 
     const hasLocalFull = !!LocalMusicVault.urls[stageNum];
     const targetSrc = LocalMusicVault.urls[stageNum] || nextTrack.audioUrl;
     const a = this.ensureAudio();
     a.loop = hasLocalFull; // 本機完整 3～4 分鐘檔單曲循環；原唱精華段播完自動順接恩恩清單下一首！
-    a.volume = this.isDucked ? 0.14 : 0.62;
+    a.volume = 0.62;
     const currentAttr = a.getAttribute("src") || "";
     if (currentAttr !== targetSrc) {
       a.setAttribute("src", targetSrc);
@@ -478,10 +479,47 @@ const EnergyMusicPlayer = {
     this.playStageTrack(nextStage, true);
   },
 
+  // 做題時自動暫停背景音樂（完全不干擾思考與聽題朗讀），做完題目再無縫恢復播放！
   setDucking(ducked) {
-    this.isDucked = !!ducked;
-    if (this.audio && !this.externalMode) {
-      this.audio.volume = this.isDucked ? 0.14 : 0.62;
+    const wantPause = !!ducked;
+    this.isDucked = wantPause;
+    if (this.externalMode) return;
+
+    if (wantPause) {
+      const currentlyPlaying = this.isPlaying || !!(this.audio && !this.audio.paused);
+      if (currentlyPlaying) {
+        this.pausedForQuiz = true;
+      }
+      if (this.audio) {
+        this.audio.pause();
+      }
+      this.isPlaying = false;
+      this.updateUI();
+    } else {
+      if (this.audio) {
+        this.audio.volume = 0.62;
+      }
+      if (this.pausedForQuiz && !this.userPaused) {
+        this.pausedForQuiz = false;
+        const a = this.ensureAudio();
+        if (a && a.getAttribute("src")) {
+          const p = a.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => {
+              this.isPlaying = true;
+              this.updateUI();
+            }).catch(() => {
+              this.isPlaying = false;
+              this.updateUI();
+            });
+          } else {
+            this.isPlaying = true;
+            this.updateUI();
+          }
+        } else {
+          this.playStageTrack(this.currentStageNum, false);
+        }
+      }
     }
   },
 
@@ -4162,6 +4200,8 @@ const QuizController = {
       cctx.restore();
     }
 
+    // 答題全對完成：在進入武器進化慶祝畫面時先恢復音樂！
+    EnergyMusicPlayer.setDucking(false);
     SoundFX.buy();
     stageUnlockOverlay.classList.remove("hidden");
   },
