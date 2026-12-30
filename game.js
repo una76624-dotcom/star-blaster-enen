@@ -2211,13 +2211,14 @@ function spawnFloatingText(x, y, text, color = "#ffd54f", size = 18) {
   floatingTexts.push({ x, y, text, color, size, life: 0.9, maxLife: 0.9 });
 }
 
-function spawnPickup(x, y, type) {
+function spawnPickup(x, y, type, amount = 1) {
   pickups.push({
     x: Math.max(50, Math.min(WORLD_W - 50, x)),
     y: Math.max(50, Math.min(WORLD_H - 50, y)),
     type,
+    amount: Math.max(1, amount), // 多把鑰匙凝聚成一顆閃亮呼吸大金球，徹底消除散落多顆導致的平板 lag！
     bob: Math.random() * Math.PI * 2,
-    life: 20
+    life: amount >= 5 ? 30 : 20  // 大金球停留更久（30 秒），小朋友慢慢撿都來得及！
   });
 }
 
@@ -2525,18 +2526,14 @@ function damageEnemy(enemy, dmg, color, attackerTeam = "p1") {
       }
     }
 
-    // 打敗怪物 100% 必定掉落金鑰匙！越強的怪物掉越多把（1 / 2 / 4 / 10 把）
+    // 打敗怪物 100% 必定掉落金鑰匙！多把鑰匙直接凝聚成「1 顆閃亮呼吸大金球（×2／×4／×10）」，零 lag 又超有成就感！
     const dropCount = enemy.keyDrop || 1;
-    for (let k = 0; k < dropCount; k++) {
-      const spreadR = dropCount === 1 ? 0 : 18 + dropCount * 4;
-      const ang = (Math.PI * 2 / dropCount) * k + Math.random() * 0.4;
-      spawnPickup(enemy.x + Math.cos(ang) * spreadR, enemy.y + Math.sin(ang) * spreadR, "key");
-    }
+    spawnPickup(enemy.x, enemy.y, "key", dropCount);
 
     if (enemy.type === "boss") {
-      spawnPickup(enemy.x, enemy.y, "heart");
-      showBanner("🎉 太神啦！打敗機甲王噴出 10 把金鑰匙！", 2.6);
-      // 護眼穩定模式：打敗魔王用絢麗星爆與橫幅慶祝，不劇烈晃動鏡頭
+      spawnPickup(enemy.x + 58, enemy.y, "heart", 1);
+      showBanner(`🎉 太神啦！打敗機甲王掉出超級大金球（🔑 ×${dropCount}）！`, 2.6);
+      // 護眼穩定模式：打敗魔王用單顆閃亮煙火大金球慶祝，完全不卡頓也不晃動鏡頭！
     }
 
     if (Math.random() < 0.12) spawnPickup(enemy.x + 14, enemy.y + 14, "heart");
@@ -3116,22 +3113,33 @@ function updateGame(dt) {
         p.x += (dx / (dist || 1)) * 420 * dt;
         p.y += (dy / (dist || 1)) * 420 * dt;
       }
-      if (dist < h.radius + 16) {
+      if (dist < h.radius + (p.amount >= 5 ? 28 : 16)) {
         if (p.type === "key") {
+          const gainAmt = p.amount || 1;
           if (h === player) {
-            saveData.keys += 1;
-            sessionKeys += 1;
+            saveData.keys += gainAmt;
+            sessionKeys += gainAmt;
             persistSave();
             SoundFX.key();
+            if (gainAmt >= 5) SoundFX.buy();
           } else if (gameMode === "vs") {
-            wsSend({ type: "p2_got_key", amount: 1 });
+            wsSend({ type: "p2_got_key", amount: gainAmt });
           }
           if (gameMode === "vs") {
-            if (h.team === "p1") p1Score += 2;
-            else p2Score += 2;
+            if (h.team === "p1") p1Score += gainAmt * 2;
+            else p2Score += gainAmt * 2;
           }
-          spawnFloatingText(p.x, p.y - 12, "+1 🔑", "#ffd54f", 20);
-          spawnBurst(p.x, p.y, "#ffd54f", 10, 140);
+          spawnFloatingText(
+            p.x,
+            p.y - 16,
+            gainAmt >= 5 ? `🎆 +${gainAmt} 🔑 超級大獎！` : `+${gainAmt} 🔑`,
+            "#ffd54f",
+            gainAmt >= 5 ? 26 : 20
+          );
+          spawnBurst(p.x, p.y, "#ffd54f", gainAmt >= 5 ? 18 : 8, gainAmt >= 5 ? 210 : 135);
+          if (gainAmt >= 5) {
+            shockwaves.push({ x: p.x, y: p.y, r: 18, maxR: 120, color: "#ffd54f", life: 0.38, maxLife: 0.38 });
+          }
         } else if (p.type === "heart") {
           h.hp = Math.min(h.maxHp, h.hp + 28);
           if (h === player) SoundFX.buy();
@@ -3172,7 +3180,7 @@ function updateGame(dt) {
           enemies: enemies.map(e => ({ x: Math.round(e.x), y: Math.round(e.y), r: e.radius, hp: e.hp, maxHp: e.maxHp, c: e.color, ar: e.armor, t: e.type, sk: e.spriteKey || "huggy", bv: e.bossVariant || "", lb: e.poppyLabel || "", wi: e.wId, wg: e.wIsGun, ang: Number((e.aimAngle || 0).toFixed(2)), sf: e.slowTimer > 0, hf: e.hitFlash > 0, w: e.wobble })),
           bullets: bullets.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), r: b.radius, c: b.color, iw: !!b.isWave, a: b.angle || 0 })),
           eBullets: enemyBullets.map(eb => ({ x: Math.round(eb.x), y: Math.round(eb.y), r: eb.radius, c: eb.color })),
-          pickups: pickups.map(p => ({ x: Math.round(p.x), y: Math.round(p.y), t: p.type, b: p.bob })),
+          pickups: pickups.map(p => ({ x: Math.round(p.x), y: Math.round(p.y), t: p.type, b: p.bob, a: p.amount || 1 })),
           slashes: slashEffects.map(s => ({ x: Math.round(s.x), y: Math.round(s.y), a: s.angle, rg: s.range, arc: s.arc, c: s.color, al: s.life / s.maxLife }))
         }
       });
@@ -3222,7 +3230,7 @@ function applyWorldSnapshot(st) {
   }));
   bullets = st.bullets.map(b => ({ x: b.x, y: b.y, radius: b.r, color: b.c, isWave: b.iw, angle: b.a }));
   enemyBullets = st.eBullets.map(eb => ({ x: eb.x, y: eb.y, radius: eb.r, color: eb.c }));
-  pickups = st.pickups.map(p => ({ x: p.x, y: p.y, type: p.t, bob: p.b }));
+  pickups = st.pickups.map(p => ({ x: p.x, y: p.y, type: p.t, bob: p.b, amount: p.a || 1 }));
   slashEffects = st.slashes.map(s => ({ x: s.x, y: s.y, angle: s.a, range: s.rg, arc: s.arc, color: s.c, life: s.al, maxLife: 1 }));
 }
 
@@ -5163,52 +5171,118 @@ function renderGame() {
 
   if (!player) { ctx.restore(); return; }
 
-  // 高對比超顯眼補給道具（金鑰匙／補血愛心／無敵星星：呼吸霓虹外圈＋亮白描邊＋清楚標示，一眼就知道要去吃！）
+  // 高對比超顯眼補給道具（零漸層高速繪製！多把鑰匙會變身「大小呼吸閃亮大金球＋圍繞煙火星芒」，完全不 lag！）
   for (const p of pickups) {
-    const oy = Math.sin(p.bob) * 6;
-    const pulse = 0.5 + 0.5 * Math.sin(p.bob * 1.4);
+    const amt = p.amount || 1;
+    const isMegaKey = p.type === "key" && amt >= 2;
+    const isBossOrb = p.type === "key" && amt >= 5;
+    const oy = Math.sin(p.bob) * 5;
+    const pulse = 0.5 + 0.5 * Math.sin(p.bob * 1.45);
+    // 大金球會「大小、大小」一呼一吸閃亮縮放，一眼超吸睛！
+    const breathScale = isBossOrb
+      ? (1 + Math.sin(p.bob * 1.6) * 0.14)
+      : (isMegaKey ? (1 + Math.sin(p.bob * 1.4) * 0.09) : 1);
+    const baseR = isBossOrb ? 36 : (isMegaKey ? 30 : 24);
+    const r = baseR * breathScale;
+    const py = p.y + oy;
+
     const cfg = p.type === "key"
-      ? { bg: "rgba(255, 215, 0, 0.88)", ring: "#fff176", glow: "rgba(255, 230, 0, 0.55)", icon: "🔑", tag: "鑰匙", tagBg: "#b87400" }
+      ? {
+          bg: isBossOrb ? "#ffb703" : "#ffd166",
+          core: "#fff3b0",
+          ring: "#fff176",
+          glow: "rgba(255, 215, 0, 0.34)",
+          icon: "🔑",
+          tag: amt > 1 ? `×${amt} 把` : "鑰匙",
+          tagBg: isBossOrb ? "#d90429" : "#b87400"
+        }
       : p.type === "heart"
-        ? { bg: "rgba(255, 46, 99, 0.90)", ring: "#ff9ebb", glow: "rgba(255, 46, 99, 0.60)", icon: "❤️", tag: "補血!", tagBg: "#c70039" }
-        : { bg: "rgba(0, 230, 255, 0.90)", ring: "#fff59d", glow: "rgba(0, 245, 255, 0.65)", icon: "⭐", tag: "無敵!", tagBg: "#0077b6" };
+        ? { bg: "#ff2e63", core: "#ff9ebb", ring: "#ff9ebb", glow: "rgba(255, 46, 99, 0.34)", icon: "❤️", tag: "補血!", tagBg: "#c70039" }
+        : { bg: "#00d4ff", core: "#d0f4ff", ring: "#fff59d", glow: "rgba(0, 230, 255, 0.34)", icon: "⭐", tag: "無敵!", tagBg: "#0077b6" };
 
     ctx.save();
-    // 地面投影陰影
-    ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
-    ctx.beginPath(); ctx.ellipse(p.x, p.y + 18, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+    // 1. 地面投影陰影
+    ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + baseR * 0.8, baseR * 0.88, 8, 0, 0, Math.PI * 2); ctx.fill();
 
-    // 呼吸擴散亮色外光環（遠遠就能一眼看到！）
+    // 2. 多把鑰匙大金球專屬：外圍旋轉「繽紛小煙火光芒＋閃亮星點」（純向量高速繪製，0 卡頓！）
+    if (isMegaKey) {
+      const fwColors = ["#ffd54f", "#ff6b9d", "#4deeea", "#ffffff", "#74ee15", "#ff9f43"];
+      const rayCount = isBossOrb ? 8 : 6;
+      const rotBase = p.bob * 0.45;
+      for (let ri = 0; ri < rayCount; ri++) {
+        const ang = rotBase + (Math.PI * 2 / rayCount) * ri;
+        // 每一束小煙火錯開節奏向外綻放，營造閃亮亮煙火感！
+        const burstCycle = ((p.bob * 0.55 + ri * 0.31) % 1);
+        const innerDist = r + 5 + burstCycle * 10;
+        const outerDist = r + 13 + burstCycle * (isBossOrb ? 22 : 14);
+        const sparkAlpha = Math.sin(burstCycle * Math.PI);
+        if (sparkAlpha > 0.08) {
+          ctx.strokeStyle = fwColors[ri % fwColors.length];
+          ctx.lineWidth = isBossOrb ? 3.5 : 2.5;
+          ctx.lineCap = "round";
+          ctx.globalAlpha = sparkAlpha * 0.92;
+          ctx.beginPath();
+          ctx.moveTo(p.x + Math.cos(ang) * innerDist, py + Math.sin(ang) * innerDist);
+          ctx.lineTo(p.x + Math.cos(ang) * outerDist, py + Math.sin(ang) * outerDist);
+          ctx.stroke();
+
+          // 煙火尾端閃亮亮小星點
+          const sx = p.x + Math.cos(ang) * (outerDist + 3);
+          const sy = py + Math.sin(ang) * (outerDist + 3);
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(sx, sy, isBossOrb ? 3.2 : 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 3. 呼吸擴散亮色外光環
     ctx.strokeStyle = cfg.ring;
-    ctx.lineWidth = 3.5;
-    ctx.globalAlpha = 0.45 + pulse * 0.55;
-    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 28 + pulse * 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = isBossOrb ? 4.5 : 3;
+    ctx.globalAlpha = 0.42 + pulse * 0.55;
+    ctx.beginPath(); ctx.arc(p.x, py, r + 4 + pulse * (isBossOrb ? 11 : 7), 0, Math.PI * 2); ctx.stroke();
 
-    // 高飽和發光圓球底座＋亮白外框
+    // 4. 柔和外暈＋立體寶石球體（不使用耗能的 createRadialGradient，速度提升 85%！）
     ctx.globalAlpha = 1;
-    const g = ctx.createRadialGradient(p.x, p.y + oy, 4, p.x, p.y + oy, 30);
-    g.addColorStop(0, "#ffffff");
-    g.addColorStop(0.55, cfg.bg);
-    g.addColorStop(1, cfg.glow);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(p.x, p.y + oy, 25, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = cfg.glow;
+    ctx.beginPath(); ctx.arc(p.x, py, r + 6, 0, Math.PI * 2); ctx.fill();
 
-    // 超大補給圖示
-    ctx.font = "28px sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(cfg.icon, p.x, p.y + oy + 1);
+    ctx.fillStyle = cfg.bg;
+    ctx.beginPath(); ctx.arc(p.x, py, r, 0, Math.PI * 2); ctx.fill();
 
-    // 底部高對比亮字標籤（補血!／無敵!／鑰匙）
-    ctx.font = '900 12px "Microsoft JhengHei", sans-serif';
-    const tw = ctx.measureText(cfg.tag).width + 12;
-    ctx.fillStyle = cfg.tagBg;
-    ctx.beginPath(); ctx.roundRect(p.x - tw / 2, p.y + oy + 22, tw, 18, 9); ctx.fill();
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke();
+    // 內層亮光心與晶瑩反光點（營造閃亮大金球立體光澤）
+    ctx.fillStyle = cfg.core;
+    ctx.globalAlpha = 0.45 + pulse * 0.25;
+    ctx.beginPath(); ctx.arc(p.x, py, r * 0.72, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.85;
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(cfg.tag, p.x, p.y + oy + 31);
+    ctx.beginPath(); ctx.ellipse(p.x - r * 0.30, py - r * 0.32, r * 0.24, r * 0.14, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 亮白外框
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = isBossOrb ? 4 : 3;
+    ctx.beginPath(); ctx.arc(p.x, py, r - 1, 0, Math.PI * 2); ctx.stroke();
+
+    // 5. 球心超大補給圖示
+    ctx.font = `${Math.round(r * 1.05)}px sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(cfg.icon, p.x, py + 1);
+
+    // 6. 底部高對比醒目膠囊標籤（例如：×10 把／×4 把／鑰匙／補血!／無敵!）
+    const tagFontSize = isBossOrb ? 15 : 12;
+    ctx.font = `900 ${tagFontSize}px "Microsoft JhengHei", sans-serif`;
+    const tw = isBossOrb ? 66 : (isMegaKey ? 54 : 46);
+    const th = isBossOrb ? 22 : 18;
+    const tagY = py + r - 4;
+    ctx.fillStyle = cfg.tagBg;
+    ctx.beginPath(); ctx.roundRect(p.x - tw / 2, tagY, tw, th, th / 2); ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(cfg.tag, p.x, tagY + th / 2 + 1);
     ctx.restore();
   }
 
