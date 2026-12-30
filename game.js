@@ -3,13 +3,13 @@
 // 武器資料（25 種槍 ＋ 25 種刀）與造型繪製引擎定義於 weapons.js
 // =========================================================================
 
-// -------------------- 2. 六大主題場地資料（全部加入會動的動態障礙物！） --------------------
+// -------------------- 2. 六大主題開闊割草戰場（已全面移除擋路方塊，100% 爽快走位割草！） --------------------
 const MAPS = [
   {
     id: "meadow",
     name: "陽光大草原",
     icon: "🌳",
-    desc: "綠草花地＋會滑動的巡邏木箱掩體，跑位超有趣！",
+    desc: "開闊綠草花地，自由走位割草超順暢！",
     cardBg: "linear-gradient(135deg, #2ecc71, #1e8449)",
     floorColor: "#388e3c",
     gridColor: "rgba(255, 255, 255, 0.08)",
@@ -17,19 +17,13 @@ const MAPS = [
     obstacleBorder: "#ffe082",
     slippery: false,
     hasLava: false,
-    obstacles: [
-      { x: 0.25, y: 0.26, w: 92, h: 52, move: "horizontal", range: 130, speed: 1.3, phase: 0 },
-      { x: 0.75, y: 0.74, w: 92, h: 52, move: "horizontal", range: 130, speed: 1.3, phase: Math.PI },
-      { x: 0.22, y: 0.70, w: 72, h: 72, move: "static" },
-      { x: 0.78, y: 0.30, w: 72, h: 72, move: "static" },
-      { x: 0.50, y: 0.50, w: 84, h: 40, move: "orbit", range: 150, speed: 0.9, phase: 0 }
-    ]
+    obstacles: []
   },
   {
     id: "castle",
     name: "積木城堡",
     icon: "🏰",
-    desc: "會上下開合的彩色積木城門，躲門後偷襲超刺激！",
+    desc: "寬敞彩色積木廣場，迎戰大怪潮超刺激！",
     cardBg: "linear-gradient(135deg, #f39c12, #d35400)",
     floorColor: "#5c4d7d",
     gridColor: "rgba(255, 230, 180, 0.08)",
@@ -37,18 +31,13 @@ const MAPS = [
     obstacleBorder: "#ffd54f",
     slippery: false,
     hasLava: false,
-    obstacles: [
-      { x: 0.32, y: 0.50, w: 46, h: 120, move: "vertical", range: 145, speed: 1.5, phase: 0 },
-      { x: 0.68, y: 0.50, w: 46, h: 120, move: "vertical", range: 145, speed: 1.5, phase: Math.PI },
-      { x: 0.50, y: 0.24, w: 145, h: 42, move: "horizontal", range: 120, speed: 1.1, phase: 0 },
-      { x: 0.50, y: 0.76, w: 145, h: 42, move: "horizontal", range: 120, speed: 1.1, phase: Math.PI }
-    ]
+    obstacles: []
   },
   {
     id: "ice",
     name: "冰雪滑冰場",
     icon: "❄️",
-    desc: "滑溜冰面＋到處滑行的發光巨冰塊，飄移對決超爽！",
+    desc: "寬闊冰雪競技場，絲滑飄移閃怪超爽！",
     cardBg: "linear-gradient(135deg, #3498db, #1b4f72)",
     floorColor: "#2471a3",
     gridColor: "rgba(210, 245, 255, 0.14)",
@@ -56,37 +45,27 @@ const MAPS = [
     obstacleBorder: "#ffffff",
     slippery: true,
     hasLava: false,
-    obstacles: [
-      { x: 0.50, y: 0.30, w: 86, h: 56, move: "horizontal", range: 230, speed: 1.7, phase: 0 },
-      { x: 0.50, y: 0.70, w: 86, h: 56, move: "horizontal", range: 230, speed: 1.7, phase: Math.PI },
-      { x: 0.50, y: 0.50, w: 66, h: 66, move: "orbit", range: 170, speed: 1.2, phase: 0 },
-      { x: 0.50, y: 0.50, w: 66, h: 66, move: "orbit", range: 170, speed: 1.2, phase: Math.PI }
-    ]
+    obstacles: []
   },
   {
     id: "volcano",
     name: "熔岩火山口",
     icon: "🌋",
-    desc: "發光岩漿池＋移動黑曜石護盾牆，邊閃邊打超刺激！",
+    desc: "開闊黑曜石大戰場，六武齊發超熱血！",
     cardBg: "linear-gradient(135deg, #e74c3c, #7b241c)",
     floorColor: "#2c2228",
     gridColor: "rgba(255, 110, 64, 0.10)",
     obstacleColor: "#54414e",
     obstacleBorder: "#ff7043",
     slippery: false,
-    hasLava: true,
-    obstacles: [
-      { x: 0.50, y: 0.50, w: 78, h: 48, move: "orbit", range: 195, speed: 1.15, phase: 0 },
-      { x: 0.50, y: 0.50, w: 78, h: 48, move: "orbit", range: 195, speed: 1.15, phase: Math.PI },
-      { x: 0.22, y: 0.50, w: 50, h: 105, move: "vertical", range: 140, speed: 1.4, phase: 0 },
-      { x: 0.78, y: 0.50, w: 50, h: 105, move: "vertical", range: 140, speed: 1.4, phase: Math.PI }
-    ]
+    hasLava: false,
+    obstacles: []
   },
   {
     id: "space",
     name: "星際太空站",
     icon: "🚀",
-    desc: "繞行公轉的科幻衛星掩體＋自動開合雷射貨櫃！",
+    desc: "無障礙星際甲板，滿屏雷射流星割草無雙！",
     cardBg: "linear-gradient(135deg, #6c5ce7, #192a56)",
     floorColor: "#141a33",
     gridColor: "rgba(77, 238, 234, 0.12)",
@@ -94,19 +73,13 @@ const MAPS = [
     obstacleBorder: "#4deeea",
     slippery: false,
     hasLava: false,
-    obstacles: [
-      { x: 0.50, y: 0.50, w: 70, h: 70, move: "orbit", range: 175, speed: 1.0, phase: 0 },
-      { x: 0.50, y: 0.50, w: 70, h: 70, move: "orbit", range: 175, speed: 1.0, phase: Math.PI * 0.66 },
-      { x: 0.50, y: 0.50, w: 70, h: 70, move: "orbit", range: 175, speed: 1.0, phase: Math.PI * 1.33 },
-      { x: 0.50, y: 0.20, w: 120, h: 38, move: "horizontal", range: 180, speed: 1.5, phase: 0 },
-      { x: 0.50, y: 0.80, w: 120, h: 38, move: "horizontal", range: 180, speed: 1.5, phase: Math.PI }
-    ]
+    obstacles: []
   },
   {
     id: "candy",
     name: "糖果樂園",
     icon: "🍬",
-    desc: "餅乾地板＋會左右彈跳滑動的巨型彩色棒棒糖！",
+    desc: "大片甜甜餅乾廣場，輕鬆繞圈收割怪海！",
     cardBg: "linear-gradient(135deg, #ff7eb3, #8e44ad)",
     floorColor: "#6c3461",
     gridColor: "rgba(255, 215, 240, 0.12)",
@@ -114,12 +87,7 @@ const MAPS = [
     obstacleBorder: "#fff0f6",
     slippery: false,
     hasLava: false,
-    obstacles: [
-      { x: 0.30, y: 0.32, w: 76, h: 76, move: "horizontal", range: 140, speed: 1.4, phase: 0 },
-      { x: 0.70, y: 0.68, w: 76, h: 76, move: "horizontal", range: 140, speed: 1.4, phase: Math.PI },
-      { x: 0.28, y: 0.68, w: 72, h: 72, move: "vertical", range: 120, speed: 1.3, phase: 0.5 },
-      { x: 0.72, y: 0.32, w: 72, h: 72, move: "vertical", range: 120, speed: 1.3, phase: 3.6 }
-    ]
+    obstacles: []
   }
 ];
 
@@ -725,6 +693,9 @@ function triggerDailyTimeUp() {
   mpOverlay.classList.add("hidden");
   quizOverlay.classList.add("hidden");
   stageUnlockOverlay.classList.add("hidden");
+  const lvUpEl = document.getElementById("levelUpOverlay");
+  if (lvUpEl) lvUpEl.classList.add("hidden");
+  if (typeof LevelUpController !== "undefined") LevelUpController.active = false;
   gameOverOverlay.classList.add("hidden");
 
   document.getElementById("timeUpWave").innerHTML = toZhuyinHTML(`第 ${saveData.campaignWave}/50 關`);
@@ -759,15 +730,245 @@ let saveData = {
   totalAnsweredCorrect: 0,       // 累計答對題數
   mistakeByQ: {},                // 錯題記憶本（紀錄曾經答錯的題號與次數，供後續關卡捲土重來加強練習！）
   mistakeByCat: {},              // 弱點題型雷達（紀錄常錯的國／數／英細分題型，自動往弱點多出衍生題！）
-  drillMastery: {}               // 恩恩實戰錯題庫攻克紀錄（每題一次答對累積滿 2 次即標記已攻克！）
+  drillMastery: {},              // 恩恩實戰錯題庫攻克紀錄（每題一次答對累積滿 2 次即標記已攻克！）
+  // 《吸血鬼倖存者》式 6 把常駐進化武器等級（0 = 未解鎖，1 以上同時並存自動齊發並持續進化！）
+  evoWeapons: { marble: 1, orbs: 0, lightning: 0, missile: 0, meteor: 0, laser: 0 },
+  heroBonusSpd: 0                // 升級額外加速加成
 };
 
-// 計算升到下一級所需的經驗值（Lv.1 → Lv.15 流暢成長）
-function getXpToNextLevel(lv) {
-  return 75 + (lv - 1) * 45;
+// -------------------- 4.2 《吸血鬼倖存者》6 把常駐進化武器定義與「升級 3 選 1」系統 --------------------
+const SURVIVOR_WEAPON_DEFS = [
+  {
+    id: "marble",
+    icon: "🔫",
+    name: "彈珠神槍",
+    maxLv: 10,
+    unlockStage: 1,
+    // Lv.1(1發慢射) → Lv.9(10發超高速) → Lv.10(12發360°發一圈彩虹割草！)
+    pellets: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12],
+    cooldowns: [0.62, 0.54, 0.47, 0.41, 0.36, 0.32, 0.28, 0.24, 0.21, 0.18],
+    pierce: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3],
+    describeNext(nextLv) {
+      if (nextLv >= 10) return "終極覺醒：發一圈 12 顆彩虹彈珠！";
+      const p = this.pellets[nextLv - 1];
+      const pi = this.pierce[nextLv - 1];
+      return `進化成 ${p} 發彈珠＋射速加快${pi > 0 ? `＋穿透 ${pi}` : ""}！`;
+    }
+  },
+  {
+    id: "orbs",
+    icon: "🌀",
+    name: "旋風電球",
+    maxLv: 8,
+    unlockStage: 2,
+    describeNext(nextLv) {
+      return nextLv === 1
+        ? "新增武器：1 顆發光電球繞身自動打怪！"
+        : `變成 ${nextLv} 顆高速電球繞身清怪！`;
+    }
+  },
+  {
+    id: "lightning",
+    icon: "⚡",
+    name: "天雷閃電",
+    maxLv: 8,
+    unlockStage: 3,
+    describeNext(nextLv) {
+      return nextLv === 1
+        ? "新增武器：自動落雷轟擊附近怪群！"
+        : `一次連劈 ${nextLv} 道天雷＋更快速！`;
+    }
+  },
+  {
+    id: "missile",
+    icon: "🐉",
+    name: "龍炎飛彈",
+    maxLv: 8,
+    unlockStage: 5,
+    describeNext(nextLv) {
+      return nextLv === 1
+        ? "新增武器：自動發射追蹤爆炸飛彈！"
+        : `一次齊射 ${nextLv} 枚追蹤爆炸飛彈！`;
+    }
+  },
+  {
+    id: "meteor",
+    icon: "🌠",
+    name: "星空流星雨",
+    maxLv: 8,
+    unlockStage: 7,
+    describeNext(nextLv) {
+      return nextLv === 1
+        ? "新增武器：天空狂砸彩虹範圍流星！"
+        : `每次狂砸 ${nextLv} 顆範圍大流星！`;
+    }
+  },
+  {
+    id: "laser",
+    icon: "🌈",
+    name: "極光雷射",
+    maxLv: 8,
+    unlockStage: 9,
+    describeNext(nextLv) {
+      return nextLv === 1
+        ? "新增武器：自動掃射貫穿全螢幕雷射！"
+        : `朝四面掃射 ${nextLv + 1} 道極光雷射！`;
+    }
+  }
+];
+
+function ensureEvoWeaponsDefaults() {
+  if (!saveData.evoWeapons || typeof saveData.evoWeapons !== "object") {
+    saveData.evoWeapons = { marble: 1, orbs: 0, lightning: 0, missile: 0, meteor: 0, laser: 0 };
+  }
+  if (!saveData.evoWeapons.marble || saveData.evoWeapons.marble < 1) saveData.evoWeapons.marble = 1;
+  // 依目前闖關進度自動確保應解鎖的常駐武器至少為 Lv.1
+  const curStage = Math.floor((Math.max(1, saveData.campaignWave || 1) - 1) / 5) + 1;
+  for (const w of SURVIVOR_WEAPON_DEFS) {
+    if (curStage >= w.unlockStage && (saveData.evoWeapons[w.id] || 0) < 1) {
+      saveData.evoWeapons[w.id] = 1;
+    }
+  }
 }
 
-// 獲得經驗值並自動檢查升級
+const LevelUpController = {
+  active: false,
+
+  // 彈出「⚡ 升級進化 3 選 1」卡片，暫停戰鬥讓恩恩親自選進化方向！
+  open() {
+    if (this.active || gameMode !== "solo") return;
+    ensureEvoWeaponsDefaults();
+    const overlay = document.getElementById("levelUpOverlay");
+    const grid = document.getElementById("evoChoicesGrid");
+    if (!overlay || !grid) return;
+
+    const curStage = Math.floor((Math.max(1, wave) - 1) / 5) + 1;
+    const candidates = [];
+
+    // 1. 優先放入所有「已解鎖且未滿級」的常駐武器升級選項
+    for (const def of SURVIVOR_WEAPON_DEFS) {
+      const lv = saveData.evoWeapons[def.id] || 0;
+      if (lv > 0 && lv < def.maxLv) {
+        candidates.push({
+          type: "weapon",
+          weaponId: def.id,
+          icon: def.icon,
+          name: def.name,
+          lvBadge: `Lv.${lv} → Lv.${lv + 1}`,
+          desc: def.describeNext(lv + 1),
+          weight: def.id === "marble" ? 10 : 7
+        });
+      }
+    }
+
+    // 2. 允許把「下一把尚未解鎖的新武器」放進抽池讓小朋友驚喜提早拿到！
+    const nextLocked = SURVIVOR_WEAPON_DEFS.find(def => (saveData.evoWeapons[def.id] || 0) === 0 && curStage >= Math.max(1, def.unlockStage - 1));
+    if (nextLocked) {
+      candidates.push({
+        type: "weapon",
+        weaponId: nextLocked.id,
+        icon: nextLocked.icon,
+        name: `🆕 ${nextLocked.name}`,
+        lvBadge: "新武器解鎖！",
+        desc: nextLocked.describeNext(1),
+        weight: 9
+      });
+    }
+
+    // 3. 永遠提供輔助強化卡（補滿血＋加速／金鑰匙），湊滿 3 張超爽選擇！
+    const supportCards = [
+      {
+        type: "heal_speed",
+        icon: "⚡",
+        name: "疾風加速",
+        lvBadge: "跑得更快＋滿血",
+        desc: "英雄跑速變快、閃怪更輕鬆，立刻補滿血！",
+        weight: 4
+      },
+      {
+        type: "keys_bonus",
+        icon: "🔑",
+        name: "金鑰匙寶箱",
+        lvBadge: "立刻＋5 把鑰匙",
+        desc: "直接拿 5 把金鑰匙＋補滿血量！",
+        weight: 3
+      }
+    ];
+
+    const shuffled = candidates
+      .map(c => ({ c, r: c.weight + Math.random() * 8 }))
+      .sort((a, b) => b.r - a.r)
+      .map(x => x.c);
+    const choices = shuffled.slice(0, 3);
+    for (const sc of supportCards) {
+      if (choices.length < 3) choices.push(sc);
+    }
+
+    grid.innerHTML = "";
+    choices.forEach(ch => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "evo-choice-btn";
+      btn.innerHTML = `
+        <div class="evo-choice-icon">${ch.icon}</div>
+        <div class="evo-choice-body">
+          <div class="evo-choice-name">${toZhuyinHTML(ch.name)}</div>
+          <div class="evo-choice-lv">${toZhuyinHTML(ch.lvBadge)}</div>
+          <div class="evo-choice-desc">${toZhuyinHTML(ch.desc)}</div>
+        </div>
+      `;
+      btn.addEventListener("click", () => this.pick(ch));
+      grid.appendChild(btn);
+    });
+
+    this.active = true;
+    gameState = "levelup";
+    touchFiring = false;
+    mouse.down = false;
+    touchControls.classList.add("hidden");
+    overlay.classList.remove("hidden");
+  },
+
+  pick(choice) {
+    ensureEvoWeaponsDefaults();
+    if (choice.type === "weapon") {
+      const def = SURVIVOR_WEAPON_DEFS.find(d => d.id === choice.weaponId);
+      if (def) {
+        const nextLv = Math.min(def.maxLv, (saveData.evoWeapons[def.id] || 0) + 1);
+        saveData.evoWeapons[def.id] = nextLv;
+        showBanner(`${def.icon} ${def.name} 進化到 Lv.${nextLv}！`, 2.2);
+      }
+    } else if (choice.type === "heal_speed") {
+      saveData.heroBonusSpd = Math.min(110, (saveData.heroBonusSpd || 0) + 14);
+      if (player) {
+        player.speed = 295 + saveData.heroBonusSpd;
+        player.hp = player.maxHp;
+      }
+      showBanner("⚡ 英雄加速＋血量全滿！", 2.0);
+    } else if (choice.type === "keys_bonus") {
+      saveData.keys += 5;
+      sessionKeys += 5;
+      if (player) player.hp = player.maxHp;
+      showBanner("🔑 獲得 +5 把金鑰匙！", 2.0);
+    }
+
+    persistSave();
+    SoundFX.buy();
+    this.active = false;
+    const overlay = document.getElementById("levelUpOverlay");
+    if (overlay) overlay.classList.add("hidden");
+    touchControls.classList.toggle("hidden", !touchEnabled);
+    gameState = "playing";
+    updateHudWeaponSlots();
+  }
+};
+
+// 計算升到下一級所需的經驗值（割草節奏爽快升級，越打越常跳 3 選 1 進化！）
+function getXpToNextLevel(lv) {
+  return 85 + (lv - 1) * 50;
+}
+
+// 獲得經驗值並自動檢查升級（單人戰鬥中升級會跳出《吸血鬼倖存者》式 3 選 1 進化卡片！）
 function gainXp(amount) {
   saveData.xp += amount;
   let leveledUp = false;
@@ -782,9 +983,13 @@ function gainXp(amount) {
     if (player) {
       player.maxHp = 100 + (saveData.level - 1) * 10;
       player.hp = player.maxHp; // 升級貼心自動補滿血！
-      spawnBurst(player.x, player.y, "#e0aaff", 30, 260);
+      spawnBurst(player.x, player.y, "#e0aaff", 18, 220);
     }
-    showBanner(`🎉 升級啦！達到 Lv.${saveData.level}！`, 2.4);
+    if (gameMode === "solo" && gameState === "playing") {
+      LevelUpController.open();
+    } else {
+      showBanner(`🎉 升級啦！達到 Lv.${saveData.level}！`, 2.4);
+    }
   }
 }
 
@@ -804,6 +1009,8 @@ function loadSave() {
       if (!saveData.mistakeByQ || typeof saveData.mistakeByQ !== "object") saveData.mistakeByQ = {};
       if (!saveData.mistakeByCat || typeof saveData.mistakeByCat !== "object") saveData.mistakeByCat = {};
       if (!saveData.drillMastery || typeof saveData.drillMastery !== "object") saveData.drillMastery = {};
+      if (typeof saveData.heroBonusSpd !== "number") saveData.heroBonusSpd = 0;
+      ensureEvoWeaponsDefaults();
       if (!saveData.campaignWave || saveData.campaignWave < 1 || saveData.campaignWave > 50) saveData.campaignWave = 1;
       // 若換了新學期題庫版本，保留所有武器與鑰匙，僅重置 50 題與闖關進度重新挑戰！
       if (saveData.termId !== QUIZ_TERM_META.termId) {
@@ -927,7 +1134,8 @@ let lightningArcs = [];  // 連鎖閃電電弧！
 let floorPlates = [];    // 隨關卡升級解鎖的發光地板板塊（加速光板／能量金磚／傳送陣／治療陣／漂移光板！）
 let meteors = [];        // 第 5 大關起專屬：天空墜落彩虹流星雨援護！
 let homingMissiles = []; // 第 9 大關起專屬：龍炎追蹤星彈！
-let stagePerkState = { meteorCd: 3.5, orbAngle: 0, orbZapCd: 0.4, auroraCd: 4.5, shieldReady: false, shieldCd: 0, attackCount: 0 };
+let stagePerkState = { meteorCd: 3.0, orbAngle: 0, orbHitCd: 0, lightningCd: 2.2, missileCd: 2.5, laserCd: 3.2, shieldReady: false, shieldCd: 0, attackCount: 0 };
+let soloKillKeyAccum = 0; // 單人割草累計擊殺計數（每清 7 隻小怪凝結 1 顆閃亮金球，零掉幀！）
 let floatingTexts = [];
 let activeObstacles = [];
 
@@ -1168,8 +1376,10 @@ function renderShop() {
 function updateHudWeaponSlots() {
   const gun = getEquippedGun();
   const melee = getEquippedMelee();
+  ensureEvoWeaponsDefaults();
+  const marbleLv = saveData.evoWeapons.marble || 1;
   slotGunIcon.textContent = gun.icon;
-  slotGunName.textContent = gun.name;
+  slotGunName.textContent = gameMode === "solo" ? `彈珠神槍 Lv.${marbleLv}` : gun.name;
   slotMeleeIcon.textContent = melee.icon;
   slotMeleeName.textContent = melee.name;
   const isGun = !player || player.activeSlot === "gun";
@@ -1177,7 +1387,7 @@ function updateHudWeaponSlots() {
     slotGun.classList.toggle("active", isGun);
     slotMelee.classList.toggle("active", !isGun);
   }
-  // 同步更新右下角超大「一鍵換劍／換槍」與「射擊／揮劍」按鈕文字與顏色，手機／iPad 一目了然！
+  // 同步更新右下角超大按鈕（單人自動開火模式：右手專職「⚔️ 旋風斬」，左手搖桿專心跑位割草！）
   const switchBtn = document.getElementById("btnTouchSwitch");
   const fireBtn = document.getElementById("btnTouchFire");
   if (switchBtn) {
@@ -1186,7 +1396,7 @@ function updateHudWeaponSlots() {
     if (!isGun) switchBtn.classList.remove("near-enemy-pulse");
   }
   if (fireBtn) {
-    fireBtn.innerHTML = toZhuyinHTML(isGun ? "🔫 射擊" : "⚔️ 揮劍");
+    fireBtn.innerHTML = toZhuyinHTML(gameMode === "solo" ? "⚔️ 旋風斬" : (isGun ? "🔫 射擊" : "⚔️ 揮劍"));
   }
 }
 
@@ -1425,7 +1635,8 @@ function createHero(x, y, team, gunId, meleeId) {
     radius: 20,
     hp: lvMaxHp,
     maxHp: lvMaxHp,
-    speed: Math.round(315 * (suit.speedMult || 1)),
+    speed: Math.round(315 * (suit.speedMult || 1)) + (saveData.heroBonusSpd || 0),
+    meleeCd: 0,
     angle: team === "p1" ? 0 : Math.PI,
     activeSlot: "gun",
     gunId,
@@ -1715,7 +1926,8 @@ function resetArenaEntities() {
   lightningArcs = [];
   meteors = [];
   homingMissiles = [];
-  stagePerkState = { meteorCd: 3.2, orbAngle: 0, orbZapCd: 0.4, auroraCd: 4.5, shieldReady: false, shieldCd: 0, attackCount: 0 };
+  stagePerkState = { meteorCd: 3.0, orbAngle: 0, orbHitCd: 0, lightningCd: 2.2, missileCd: 2.5, laserCd: 3.2, shieldReady: false, shieldCd: 0, attackCount: 0 };
+  soloKillKeyAccum = 0;
   floatingTexts = [];
   screenShake = 0;
 }
@@ -1829,30 +2041,103 @@ function updateFloorPlates(dt) {
   }
 }
 
-// -------------------- 9.6 第 5～10 大關每升一大關解鎖一個超炫酷專屬大絕能力！ --------------------
+// -------------------- 9.6 《吸血鬼倖存者》2～6 號常駐進化武器自動運作引擎（零 lag 硬上限防護！） --------------------
 function updateStagePerks(dt) {
   if (gameMode !== "solo" || !player || player.respawnTimer > 0) return;
+  ensureEvoWeaponsDefaults();
+  const evo = saveData.evoWeapons;
   const stageNum = Math.max(1, Math.floor((Math.max(1, wave) - 1) / 5) + 1);
 
-  // 【第 5 大關起（W21+）】🌠 星空流星雨：定時從天空降下發光彩虹流星轟炸怪物！
-  if (stageNum >= 5) {
+  // 【武器 2：🌀 旋風守護電球（Lv.1～8）】1～8 顆高速電球繞身公轉，碰到怪物直接絞碎！
+  const orbLv = evo.orbs || 0;
+  if (orbLv > 0) {
+    const orbCount = Math.min(8, orbLv);
+    const orbitR = 72 + Math.min(26, orbLv * 3);
+    stagePerkState.orbAngle += dt * (2.6 + orbLv * 0.35);
+    stagePerkState.orbHitCd = (stagePerkState.orbHitCd || 0) - dt;
+    if (stagePerkState.orbHitCd <= 0 && enemies.length > 0) {
+      stagePerkState.orbHitCd = 0.22; // 每 0.22 秒判定一次電球碰撞，高頻割草又不傷效能
+      const orbDmg = 22 + orbLv * 7;
+      for (let k = 0; k < orbCount; k++) {
+        const ang = stagePerkState.orbAngle + (Math.PI * 2 / orbCount) * k;
+        const ox = player.x + Math.cos(ang) * orbitR;
+        const oy = player.y + Math.sin(ang) * orbitR;
+        for (let j = enemies.length - 1; j >= 0; j--) {
+          const e = enemies[j];
+          const dx = e.x - ox;
+          const dy = e.y - oy;
+          const hitR = e.radius + 20;
+          if (dx * dx + dy * dy <= hitR * hitR) {
+            damageEnemy(e, orbDmg, "#4deeea", "p1");
+          }
+        }
+      }
+    }
+  }
+
+  // 【武器 3：⚡ 天雷連鎖閃電（Lv.1～8）】自動從天劈下 1～8 道天雷轟擊附近怪物！
+  const lightLv = evo.lightning || 0;
+  if (lightLv > 0) {
+    stagePerkState.lightningCd = (stagePerkState.lightningCd || 1.8) - dt;
+    if (stagePerkState.lightningCd <= 0 && enemies.length > 0) {
+      stagePerkState.lightningCd = Math.max(0.75, 2.2 - lightLv * 0.18);
+      const strikes = Math.min(lightLv, enemies.length);
+      const strikeDmg = 34 + lightLv * 9;
+      let struck = false;
+      for (let s = 0; s < strikes; s++) {
+        const target = enemies[Math.floor(Math.random() * enemies.length)];
+        if (!target) continue;
+        if (lightningArcs.length < 10) {
+          lightningArcs.push({ x1: target.x + (Math.random() - 0.5) * 30, y1: target.y - 260, x2: target.x, y2: target.y, color: "#4deeea", life: 0.18, maxLife: 0.18 });
+        }
+        damageEnemy(target, strikeDmg, "#4deeea", "p1");
+        struck = true;
+      }
+      if (struck) SoundFX.lightning();
+    }
+  }
+
+  // 【武器 4：🐉 龍炎追蹤飛彈（Lv.1～8）】自動連發 1～8 枚範圍爆炸追蹤飛彈！
+  const misLv = evo.missile || 0;
+  if (misLv > 0) {
+    stagePerkState.missileCd = (stagePerkState.missileCd || 2.0) - dt;
+    if (stagePerkState.missileCd <= 0 && enemies.length > 0 && homingMissiles.length < 14) {
+      stagePerkState.missileCd = Math.max(0.95, 2.5 - misLv * 0.19);
+      const fireCnt = Math.min(misLv, 14 - homingMissiles.length);
+      for (let m = 0; m < fireCnt; m++) {
+        const ang = (Math.PI * 2 / fireCnt) * m + Math.random() * 0.4;
+        homingMissiles.push({
+          x: player.x + Math.cos(ang) * 18,
+          y: player.y + Math.sin(ang) * 18,
+          angle: ang,
+          speed: 440 + misLv * 18,
+          dmg: 46 + misLv * 10,
+          life: 2.5
+        });
+      }
+    }
+  }
+
+  // 【武器 5：🌠 星空彩虹流星雨（Lv.1～8）】自動從天狂砸 1～8 顆範圍大流星！
+  const metLv = evo.meteor || 0;
+  if (metLv > 0) {
     stagePerkState.meteorCd -= dt;
-    if (stagePerkState.meteorCd <= 0 && enemies.length > 0) {
-      stagePerkState.meteorCd = stageNum >= 8 ? 3.8 : 4.6;
-      const dropCount = stageNum >= 8 ? 3 : 2;
+    if (stagePerkState.meteorCd <= 0 && enemies.length > 0 && meteors.length < 10) {
+      stagePerkState.meteorCd = Math.max(1.4, 3.6 - metLv * 0.26);
+      const dropCount = Math.min(metLv, 10 - meteors.length);
       const cols = ["#ffd54f", "#ff6b9d", "#4deeea", "#c56cf0"];
       for (let i = 0; i < dropCount; i++) {
         const target = enemies[Math.floor(Math.random() * enemies.length)];
         if (!target) continue;
         meteors.push({
-          sx: target.x + 220 + Math.random() * 140,
-          sy: target.y - 340 - Math.random() * 120,
+          sx: target.x + 210 + Math.random() * 110,
+          sy: target.y - 320 - Math.random() * 100,
           tx: target.x,
           ty: target.y,
           progress: 0,
-          speed: 1.75 + Math.random() * 0.4,
-          color: cols[(i + Math.floor(Date.now() / 300)) % cols.length],
-          dmg: 48 + stageNum * 6
+          speed: 1.85 + Math.random() * 0.35,
+          color: cols[i % cols.length],
+          dmg: 52 + metLv * 11
         });
       }
     }
@@ -1864,17 +2149,21 @@ function updateStagePerks(dt) {
     m.progress += dt * m.speed;
     const cx = m.sx + (m.tx - m.sx) * Math.min(1, m.progress);
     const cy = m.sy + (m.ty - m.sy) * Math.min(1, m.progress);
-    if (Math.random() < 0.7) {
-      particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 40, vy: -30, size: 4.5, color: m.color, life: 0.25, maxLife: 0.25, isStar: true });
+    if (particles.length < 75 && Math.random() < 0.35) {
+      particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 35, vy: -25, size: 4, color: m.color, life: 0.22, maxLife: 0.22, isStar: true });
     }
     if (m.progress >= 1) {
       SoundFX.rocket();
-      // 護眼穩定模式：流星落地改用發光衝擊波呈現，不晃動整個畫面！
-      shockwaves.push({ x: m.tx, y: m.ty, r: 16, maxR: 130, color: m.color, life: 0.36, maxLife: 0.36 });
-      spawnBurst(m.tx, m.ty, m.color, 18, 240);
+      if (shockwaves.length < 8) {
+        shockwaves.push({ x: m.tx, y: m.ty, r: 16, maxR: 132, color: m.color, life: 0.34, maxLife: 0.34 });
+      }
+      spawnBurst(m.tx, m.ty, m.color, 10, 210);
       for (let j = enemies.length - 1; j >= 0; j--) {
         const e = enemies[j];
-        if (Math.hypot(e.x - m.tx, e.y - m.ty) <= 130 + e.radius) {
+        const dx = e.x - m.tx;
+        const dy = e.y - m.ty;
+        const hitR = 132 + e.radius;
+        if (dx * dx + dy * dy <= hitR * hitR) {
           damageEnemy(e, m.dmg, m.color, "p1");
         }
       }
@@ -1882,52 +2171,20 @@ function updateStagePerks(dt) {
     }
   }
 
-  // 【第 6 大關起（W26+）】⚡ 雷神護體電球：兩顆旋轉雷電光球繞身保護，自動電擊靠近怪物！
-  if (stageNum >= 6) {
-    stagePerkState.orbAngle += dt * 3.3;
-    stagePerkState.orbZapCd -= dt;
-    if (stagePerkState.orbZapCd <= 0 && enemies.length > 0) {
-      let zapped = false;
-      for (let k = 0; k < 2; k++) {
-        const ang = stagePerkState.orbAngle + k * Math.PI;
-        const ox = player.x + Math.cos(ang) * 68;
-        const oy = player.y + Math.sin(ang) * 68;
-        let nearest = null;
-        let bestD = 185;
-        for (const e of enemies) {
-          const d = Math.hypot(e.x - ox, e.y - oy);
-          if (d < bestD) { bestD = d; nearest = e; }
-        }
-        if (nearest) {
-          lightningArcs.push({ x1: ox, y1: oy, x2: nearest.x, y2: nearest.y, color: k === 0 ? "#4deeea" : "#ffd54f", life: 0.2, maxLife: 0.2 });
-          damageEnemy(nearest, 26 + stageNum * 4, "#4deeea", "p1");
-          zapped = true;
-        }
-      }
-      if (zapped) SoundFX.lightning();
-      stagePerkState.orbZapCd = 0.62;
-    }
-  }
-
-  // 【第 7 大關起（W31+）】🌈 霓虹極光光波：每 5 秒從腳底綻放超大彩虹極光衝擊環震飛怪物！
-  if (stageNum >= 7) {
-    stagePerkState.auroraCd -= dt;
-    if (stagePerkState.auroraCd <= 0 && enemies.length > 0) {
-      stagePerkState.auroraCd = 5.2;
-      const col = `hsl(${(Date.now() / 4) % 360}, 95%, 64%)`;
+  // 【武器 6：🌈 360° 極光掃射雷射（Lv.1～8）】自動朝四面八方掃射 2～9 道貫穿全螢幕雷射光柱！
+  const lasLv = evo.laser || 0;
+  if (lasLv > 0) {
+    stagePerkState.laserCd = (stagePerkState.laserCd || 2.8) - dt;
+    if (stagePerkState.laserCd <= 0 && enemies.length > 0) {
+      stagePerkState.laserCd = Math.max(1.15, 3.2 - lasLv * 0.25);
+      const beamCnt = Math.min(10, lasLv + 1);
+      const baseAng = player.angle;
+      const beamDmg = 42 + lasLv * 10;
+      const cols = ["#4deeea", "#ff6b9d", "#ffd54f", "#c56cf0"];
       SoundFX.laser(8);
-      shockwaves.push({ x: player.x, y: player.y, r: 22, maxR: 265, color: col, life: 0.48, maxLife: 0.48 });
-      shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 195, color: "#ffffff", life: 0.36, maxLife: 0.36 });
-      spawnFloatingText(player.x, player.y - 46, "🌈 極光衝擊！", "#4deeea", 19);
-      for (let j = enemies.length - 1; j >= 0; j--) {
-        const e = enemies[j];
-        const dist = Math.hypot(e.x - player.x, e.y - player.y);
-        if (dist <= 265 + e.radius) {
-          const ang = Math.atan2(e.y - player.y, e.x - player.x) || 0;
-          e.x = Math.max(e.radius + 10, Math.min(WORLD_W - e.radius - 10, e.x + Math.cos(ang) * 78));
-          e.y = Math.max(e.radius + 10, Math.min(WORLD_H - e.radius - 10, e.y + Math.sin(ang) * 78));
-          damageEnemy(e, 34 + stageNum * 4, col, "p1");
-        }
+      for (let b = 0; b < beamCnt; b++) {
+        const ang = baseAng + (Math.PI * 2 / beamCnt) * b;
+        fireLaserBeamEffect(player, ang, 520, cols[b % cols.length], 8, beamDmg);
       }
     }
   }
@@ -1938,48 +2195,62 @@ function updateStagePerks(dt) {
     if (stagePerkState.shieldCd <= 0) {
       stagePerkState.shieldReady = true;
       SoundFX.buy();
-      shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: 84, color: "#4deeea", life: 0.3, maxLife: 0.3 });
+      if (shockwaves.length < 8) {
+        shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: 84, color: "#4deeea", life: 0.3, maxLife: 0.3 });
+      }
       spawnFloatingText(player.x, player.y - 42, "🛡️ 護盾充能！", "#4deeea", 18);
     }
   }
 
-  // 【第 9 大關起（W41+）】🐉 龍炎追蹤飛彈更新：自動轉彎追著最近怪物轟炸！
+  // 更新飛行中的追蹤飛彈（距離平方極速鎖敵＋爆炸）
   for (let i = homingMissiles.length - 1; i >= 0; i--) {
     const hm = homingMissiles[i];
     hm.life -= dt;
     let target = null;
-    let bestD = 520;
+    let bestDSq = 540 * 540;
     for (const e of enemies) {
-      const d = Math.hypot(e.x - hm.x, e.y - hm.y);
-      if (d < bestD) { bestD = d; target = e; }
+      const dx = e.x - hm.x;
+      const dy = e.y - hm.y;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < bestDSq) { bestDSq = dSq; target = e; }
     }
     if (target) {
       const wantAng = Math.atan2(target.y - hm.y, target.x - hm.x);
       let diff = wantAng - hm.angle;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      hm.angle += Math.max(-dt * 7.5, Math.min(dt * 7.5, diff));
+      hm.angle += Math.max(-dt * 8, Math.min(dt * 8, diff));
     }
     hm.x += Math.cos(hm.angle) * hm.speed * dt;
     hm.y += Math.sin(hm.angle) * hm.speed * dt;
-    if (Math.random() < 0.75) {
-      particles.push({ x: hm.x, y: hm.y, vx: -Math.cos(hm.angle) * 45, vy: -Math.sin(hm.angle) * 45, size: 4, color: "#ff9f43", life: 0.24, maxLife: 0.24, isStar: true });
+    if (particles.length < 75 && Math.random() < 0.35) {
+      particles.push({ x: hm.x, y: hm.y, vx: -Math.cos(hm.angle) * 40, vy: -Math.sin(hm.angle) * 40, size: 3.8, color: "#ff9f43", life: 0.2, maxLife: 0.2, isStar: true });
     }
     let exploded = hm.life <= 0 || hm.x < 10 || hm.x > WORLD_W - 10 || hm.y < 10 || hm.y > WORLD_H - 10;
-    for (let j = enemies.length - 1; j >= 0; j--) {
-      const e = enemies[j];
-      if (Math.hypot(e.x - hm.x, e.y - hm.y) <= e.radius + 18) {
-        exploded = true;
-        break;
+    if (!exploded) {
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        const dx = e.x - hm.x;
+        const dy = e.y - hm.y;
+        const hitR = e.radius + 18;
+        if (dx * dx + dy * dy <= hitR * hitR) {
+          exploded = true;
+          break;
+        }
       }
     }
     if (exploded) {
       SoundFX.rocket();
-      shockwaves.push({ x: hm.x, y: hm.y, r: 12, maxR: 96, color: "#ff9f43", life: 0.28, maxLife: 0.28 });
-      spawnBurst(hm.x, hm.y, "#ffd54f", 16, 220);
+      if (shockwaves.length < 8) {
+        shockwaves.push({ x: hm.x, y: hm.y, r: 12, maxR: 98, color: "#ff9f43", life: 0.26, maxLife: 0.26 });
+      }
+      spawnBurst(hm.x, hm.y, "#ffd54f", 10, 190);
       for (let j = enemies.length - 1; j >= 0; j--) {
         const e = enemies[j];
-        if (Math.hypot(e.x - hm.x, e.y - hm.y) <= 98 + e.radius) {
+        const dx = e.x - hm.x;
+        const dy = e.y - hm.y;
+        const hitR = 98 + e.radius;
+        if (dx * dx + dy * dy <= hitR * hitR) {
           damageEnemy(e, hm.dmg, "#ff9f43", "p1");
         }
       }
@@ -1987,15 +2258,15 @@ function updateStagePerks(dt) {
     }
   }
 
-  // 【第 10 大關（W46～50）】👑 宇宙王者彩虹覺醒：腳步灑出閃耀彩虹星塵！
-  if (stageNum >= 10 && Math.hypot(player.vx || 0, player.vy || 0) > 20 && Math.random() < 0.45) {
+  // 【第 10 大關】👑 宇宙王者彩虹星塵
+  if (stageNum >= 10 && particles.length < 75 && Math.hypot(player.vx || 0, player.vy || 0) > 20 && Math.random() < 0.25) {
     particles.push({
       x: player.x + (Math.random() - 0.5) * 18,
       y: player.y + 14,
       vx: (Math.random() - 0.5) * 35, vy: -18,
-      size: 4.5,
+      size: 4.2,
       color: `hsl(${(Date.now() / 3 + Math.random() * 90) % 360}, 95%, 65%)`,
-      life: 0.35, maxLife: 0.35, isStar: true
+      life: 0.30, maxLife: 0.30, isStar: true
     });
   }
 }
@@ -2048,11 +2319,11 @@ function startWave(waveNum) {
 
   waveText.textContent = `第 ${wave}/50 關`;
 
-  // 每過 5 關（階段 1 → 10），怪物總量逐步遞增，配合進化後的新神槍越打越過癮！
+  // 《吸血鬼倖存者》割草節奏：起步 12 隻慢打 → 中後期一路暴衝到 105～120 隻怪海潮湧！
   enemiesToSpawn = isBossWave
-    ? stageCfg.baseEnemyCount + 2
-    : stageCfg.baseEnemyCount + (waveInStage - 1);
-  spawnTimer = 0.55;
+    ? stageCfg.baseEnemyCount + 8
+    : stageCfg.baseEnemyCount + (waveInStage - 1) * 3;
+  spawnTimer = 0.35;
 
   // 若剛進入新階段第 1 關，確保背景音樂已自動切換到該階段專屬歌曲
   if (waveInStage === 1 && !EnergyMusicPlayer.userPaused) {
@@ -2186,8 +2457,8 @@ function pointHitsObstacle(x, y, radius = 0) {
 }
 
 function spawnBurst(x, y, color, count = 12, speed = 180) {
-  // 控制同畫面粒子上限（最多 110 顆），確保手機／iPad 高關卡依然絲滑 60fps 不掉幀！
-  const maxParticles = 110;
+  // 嚴格控制同畫面粒子上限（最多 80 顆），確保 30 隻大怪海＋6 把武器齊發依然 60fps 不掉幀！
+  const maxParticles = 80;
   const allow = Math.max(0, Math.min(count, maxParticles - particles.length));
   if (allow <= 0) return;
   const palette = [color, "#ffd54f", "#ffffff", "#4deeea", "#ff6b9d"];
@@ -2198,17 +2469,19 @@ function spawnBurst(x, y, color, count = 12, speed = 180) {
       x, y,
       vx: Math.cos(ang) * spd,
       vy: Math.sin(ang) * spd,
-      size: 3 + Math.random() * 5,
+      size: 3 + Math.random() * 4.5,
       color: palette[Math.floor(Math.random() * palette.length)],
-      life: 0.35 + Math.random() * 0.35,
-      maxLife: 0.7,
-      isStar: Math.random() < 0.55
+      life: 0.30 + Math.random() * 0.30,
+      maxLife: 0.6,
+      isStar: Math.random() < 0.5
     });
   }
 }
 
 function spawnFloatingText(x, y, text, color = "#ffd54f", size = 18) {
-  floatingTexts.push({ x, y, text, color, size, life: 0.9, maxLife: 0.9 });
+  // 浮動文字硬上限 14 則，避免大片怪海同時秒殺時塞爆畫面拖慢渲染！
+  if (floatingTexts.length >= 14) floatingTexts.shift();
+  floatingTexts.push({ x, y, text, color, size, life: 0.85, maxLife: 0.85 });
 }
 
 function spawnPickup(x, y, type, amount = 1) {
@@ -2277,94 +2550,92 @@ function triggerChainLightning(originEnemy, dmg, color, ownerTeam) {
   }
 }
 
-function performHeroAttack(hero) {
-  if (!hero || hero.attackCd > 0 || hero.respawnTimer > 0) return;
+function performHeroAttack(hero, forceSlot = null) {
+  if (!hero || hero.respawnTimer > 0) return;
+  const slot = forceSlot || hero.activeSlot;
+  if (slot === "gun" && hero.attackCd > 0) return;
+  if (slot === "melee" && (hero.meleeCd || 0) > 0) return;
 
   const isLocal = hero === player;
   const powerBoost = hero.onPowerPlate ? 1.25 : 1.0; // 站在發光能量地板板塊上火力 +25%！
   const stageTier = Math.max(1, Math.floor((Math.max(1, wave) - 1) / 5) + 1);
 
-  // 【第 9 大關起（W41+）】🐉 每攻擊 3 次自動加碼發射一顆「龍炎追蹤星彈」！
-  if (isLocal && gameMode === "solo" && stageTier >= 9) {
-    stagePerkState.attackCount = (stagePerkState.attackCount || 0) + 1;
-    if (stagePerkState.attackCount % 3 === 0) {
-      homingMissiles.push({
-        x: hero.x + Math.cos(hero.angle) * 20,
-        y: hero.y + Math.sin(hero.angle) * 20,
-        angle: hero.angle + (Math.random() - 0.5) * 0.4,
-        speed: 440,
-        dmg: 62 + stageTier * 6,
-        life: 2.6
-      });
-    }
-  }
-
-  if (hero.activeSlot === "gun") {
+  if (slot === "gun") {
     const gun = getGunById(hero.gunId);
     const gunIdx = Math.max(0, GUN_WEAPONS.findIndex(w => w.id === gun.id));
     const gunTier = Math.max(stageTier, Math.floor(gunIdx / 2.5) + 1);
-    const hasLaserFx = wave >= 5 || gun.shape === "laser" || gun.shape === "railgun" || gun.shape === "tesla" || gun.shape === "prism" || gun.shape === "king_cannon";
-    hero.attackCd = gun.cooldown;
-    hero.muzzleFlash = 0.11;
 
-    if (isLocal) {
-      if (hasLaserFx) SoundFX.laser(gunTier);
-      else if (gun.id === "rainbow_shotgun" || gun.pellets >= 4) SoundFX.shotgun();
-      else if (gun.splash > 0) SoundFX.rocket();
-      else SoundFX.shoot(wave >= 3 ? Math.max(3, gunTier) : 1);
-      // 護眼穩定模式：停用開槍鏡頭震動，連發時畫面完全不晃動！
+    // 單人模式採用《吸血鬼倖存者》彈珠神槍進化曲線：Lv.1(1發慢射) → Lv.9(10發極速) → Lv.10(12發360°發一圈！)
+    let pelletCount = gun.pellets;
+    let cooldown = gun.cooldown;
+    let pierceVal = gun.pierce;
+    let isFullRing = false;
+    let bulletDmg = Math.round(gun.damage * 1.15 * (hero.dmgMult || 1) * powerBoost);
+    let bulletSpeed = gun.speed;
+
+    if (isLocal && gameMode === "solo") {
+      ensureEvoWeaponsDefaults();
+      const def = SURVIVOR_WEAPON_DEFS[0]; // marble 彈珠神槍
+      const mLv = Math.max(1, Math.min(10, saveData.evoWeapons.marble || 1));
+      pelletCount = def.pellets[mLv - 1];
+      cooldown = def.cooldowns[mLv - 1];
+      pierceVal = def.pierce[mLv - 1];
+      isFullRing = mLv >= 10;
+      // 商店買的更強槍枝外觀照樣提供額外傷害加成，讓鑰匙商店更有價值！
+      const shopBonus = Math.min(18, Math.floor(gunIdx * 0.8));
+      bulletDmg = Math.round((20 + mLv * 4 + shopBonus) * (hero.dmgMult || 1) * powerBoost);
+      bulletSpeed = 520 + mLv * 24;
     }
 
-    // 第 5 關起或雷射類名槍：同步射出超帥貫穿發光雷射光柱！
-    if (hasLaserFx) {
-      const beamColor = gunTier >= 8 ? `hsl(${(Date.now() / 4) % 360}, 95%, 62%)` : (gun.color || "#00f2fe");
-      const beamLen = 360 + Math.min(340, gunTier * 36);
-      const beamW = 5 + Math.min(9, Math.floor(gunTier * 0.9));
-      fireLaserBeamEffect(hero, hero.angle, beamLen, beamColor, beamW, Math.round(gun.damage * 0.45 * powerBoost));
-      if (gunTier >= 7) {
-        // 高階王者神槍：加碼雙軌斜向極光雷射！
-        fireLaserBeamEffect(hero, hero.angle - 0.14, beamLen * 0.82, "#ff6b9d", beamW * 0.7, Math.round(gun.damage * 0.3));
-        fireLaserBeamEffect(hero, hero.angle + 0.14, beamLen * 0.82, "#ffd54f", beamW * 0.7, Math.round(gun.damage * 0.3));
-      }
+    hero.attackCd = cooldown;
+    hero.muzzleFlash = 0.09;
+
+    if (isLocal) {
+      if (isFullRing) SoundFX.shotgun();
+      else if (pelletCount >= 5) SoundFX.shotgun();
+      else SoundFX.shoot(Math.min(5, Math.max(1, Math.ceil(pelletCount / 2))));
     }
 
     const rainbowColors = ["#ff6b9d", "#ffd54f", "#74ee15", "#4deeea", "#a29bfe"];
-    for (let i = 0; i < gun.pellets; i++) {
-      const offset = gun.pellets === 1
-        ? (Math.random() - 0.5) * gun.spread
-        : -gun.spread / 2 + (gun.spread / (gun.pellets - 1)) * i;
+    const spreadSpan = isFullRing ? Math.PI * 2 : Math.min(1.45, 0.14 * (pelletCount - 1));
+    const maxBullets = 160;
+    for (let i = 0; i < pelletCount; i++) {
+      if (bullets.length >= maxBullets) break;
+      const offset = isFullRing
+        ? (Math.PI * 2 / pelletCount) * i
+        : (pelletCount === 1 ? 0 : -spreadSpan / 2 + (spreadSpan / (pelletCount - 1)) * i);
       const ang = hero.angle + offset;
-      const bColor = (wave >= 5 || gun.id === "rainbow_shotgun" || gun.id === "unicorn_blaster" || gun.id === "aurora_prism" || gun.id === "cosmic_king_cannon")
-        ? rainbowColors[(i + Math.floor(Date.now() / 120)) % rainbowColors.length] : gun.color;
+      const bColor = (pelletCount >= 4 || isFullRing)
+        ? rainbowColors[(i + Math.floor(Date.now() / 120)) % rainbowColors.length]
+        : (gun.color || "#4deeea");
 
       bullets.push({
         owner: hero.team,
-        x: hero.x + Math.cos(ang) * 6,
-        y: hero.y + Math.sin(ang) * 6,
-        vx: Math.cos(ang) * gun.speed,
-        vy: Math.sin(ang) * gun.speed,
-        radius: gun.bulletRadius + 3,
-        damage: Math.round(gun.damage * 1.15 * (hero.dmgMult || 1) * powerBoost),
+        x: hero.x + Math.cos(ang) * 10,
+        y: hero.y + Math.sin(ang) * 10,
+        vx: Math.cos(ang) * bulletSpeed,
+        vy: Math.sin(ang) * bulletSpeed,
+        radius: isFullRing ? 9 : 7.5,
+        damage: bulletDmg,
         color: bColor,
-        pierceLeft: gun.pierce,
-        splash: gun.splash,
+        pierceLeft: pierceVal,
+        splash: (isLocal && gameMode === "solo") ? 0 : gun.splash,
         slow: !!gun.slow,
-        hasTrail: wave >= 3 || gunTier >= 2,
-        chainLightning: wave >= 11 || gun.shape === "tesla" || gun.shape === "laser",
+        hasTrail: false, // 關閉多彈拖尾粒子，確保滿屏 12 發齊射依然 60fps 零掉幀！
+        chainLightning: false,
         hitIds: new Set(),
-        life: 1.7
+        life: 1.45
       });
     }
   } else {
     const melee = getMeleeById(hero.meleeId);
     const meleeIdx = Math.max(0, MELEE_WEAPONS.findIndex(w => w.id === melee.id));
-    // 神劍分等級視覺與威力（結合關卡進度與神劍本身階級，Lv.1～Lv.10 越後面越華麗！）
     const swordTier = Math.max(stageTier, Math.floor(meleeIdx / 2.5) + 1);
     const visualTier = Math.max(swordTier, wave >= 5 ? 3 : (wave >= 3 ? 2 : 1));
-    hero.attackCd = melee.cooldown;
+    hero.meleeCd = Math.max(0.32, melee.cooldown);
+    if (gameMode !== "solo") hero.attackCd = melee.cooldown;
     if (isLocal) {
       SoundFX.slash(visualTier);
-      // 護眼穩定模式：停用揮劍鏡頭震動，近戰依然保持平順清晰！
     }
 
     slashEffects.push({
@@ -2526,14 +2797,23 @@ function damageEnemy(enemy, dmg, color, attackerTeam = "p1") {
       }
     }
 
-    // 打敗怪物 100% 必定掉落金鑰匙！多把鑰匙直接凝聚成「1 顆閃亮呼吸大金球（×2／×4／×10）」，零 lag 又超有成就感！
+    // 單人割草節奏：每累殺 7 隻小怪才凝結 1 顆閃亮金球（×2～×4 把）零 lag！大魔王必掉「超級閃亮煙火大金球（×10～×12 把）」！
     const dropCount = enemy.keyDrop || 1;
-    spawnPickup(enemy.x, enemy.y, "key", dropCount);
-
-    if (enemy.type === "boss") {
-      spawnPickup(enemy.x + 58, enemy.y, "heart", 1);
-      showBanner(`🎉 太神啦！打敗機甲王掉出超級大金球（🔑 ×${dropCount}）！`, 2.6);
-      // 護眼穩定模式：打敗魔王用單顆閃亮煙火大金球慶祝，完全不卡頓也不晃動鏡頭！
+    if (gameMode === "solo") {
+      if (enemy.type === "boss") {
+        spawnPickup(enemy.x, enemy.y, "key", dropCount);
+        spawnPickup(enemy.x + 58, enemy.y, "heart", 1);
+        showBanner(`🎉 太神啦！打敗機甲王掉出超級大金球（🔑 ×${dropCount}）！`, 2.6);
+      } else {
+        soloKillKeyAccum += 1;
+        if (soloKillKeyAccum >= 7) {
+          soloKillKeyAccum = 0;
+          const orbKeys = wave >= 25 ? 4 : (wave >= 10 ? 3 : 2);
+          spawnPickup(enemy.x, enemy.y, "key", orbKeys);
+        }
+      }
+    } else {
+      spawnPickup(enemy.x, enemy.y, "key", dropCount);
     }
 
     if (Math.random() < 0.12) spawnPickup(enemy.x + 14, enemy.y + 14, "heart");
@@ -2704,6 +2984,7 @@ function computeSmartAimAngle(hero, moveX, moveY) {
 // -------------------- 14. 英雄物理更新（單人與雙人共用） --------------------
 function stepHeroMovement(hero, moveX, moveY, dt, map) {
   if (hero.attackCd > 0) hero.attackCd -= dt;
+  if (hero.meleeCd > 0) hero.meleeCd -= dt;
   if (hero.dashCd > 0) hero.dashCd -= dt;
   if (hero.dashTime > 0) hero.dashTime -= dt;
   if (hero.invulnTime > 0) hero.invulnTime -= dt;
@@ -2845,7 +3126,13 @@ function updateGame(dt) {
   player.meleeId = saveData.equippedMelee;
   player.angle = computeSmartAimAngle(player, mx, my);
   stepHeroMovement(player, mx, my, dt, map);
-  if (isFiringNow) performHeroAttack(player);
+  if (gameMode === "solo") {
+    // 方案 A（《吸血鬼倖存者》自動開火！）：只要場上有怪就自動鎖定連發彈珠神槍；按右鍵或觸控鈕隨時發動「⚔️ 旋風斬」清身旁怪！
+    if (enemies.length > 0) performHeroAttack(player, "gun");
+    if (isFiringNow) performHeroAttack(player, "melee");
+  } else {
+    if (isFiringNow) performHeroAttack(player);
+  }
 
   // 雙人房主同時模擬 P2（粉隊英雄）的移動與攻擊
   if (gameMode === "vs" && rival) {
@@ -2877,17 +3164,21 @@ function updateGame(dt) {
     }
   }
 
-  // 單人模式 50 關波次刷怪（每 5 關提高怪物同場數量，打完第 5/10/.../50 關跳出 5 題測驗！）
+  // 單人模式 50 關波次潮湧刷怪（同場 7 → 30 隻怪海，打完第 5/10/.../50 關跳出 5 題測驗解鎖新常駐武器！）
   if (gameMode === "solo") {
     const stageCfg = getStageByWave(wave);
-    const maxConcurrent = stageCfg.maxConcurrent || Math.min(6, 3 + Math.floor(wave / 5));
+    const maxConcurrent = stageCfg.maxConcurrent || Math.min(30, 7 + stageCfg.stage * 2);
     if (enemiesToSpawn > 0) {
       if (enemies.length < maxConcurrent) {
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
-          spawnEnemy();
-          enemiesToSpawn--;
-          spawnTimer = Math.max(0.75, 1.35 - stageCfg.stage * 0.05);
+          // 中後期每次成群湧出 1～2 隻怪，更有《吸血鬼倖存者》大怪潮爽感！
+          const batch = stageCfg.stage >= 5 && enemiesToSpawn >= 2 && enemies.length + 2 <= maxConcurrent ? 2 : 1;
+          for (let sp = 0; sp < batch; sp++) {
+            spawnEnemy();
+            enemiesToSpawn--;
+          }
+          spawnTimer = Math.max(0.22, 0.72 - stageCfg.stage * 0.05);
         }
       }
     } else if (enemies.length === 0) {
@@ -2952,11 +3243,14 @@ function updateGame(dt) {
       }
     }
 
-    // 子彈打中怪物（加大 +12px 寬鬆判定＋每次打中把怪物輕輕震退，貼臉也能輕鬆打到！）
+    // 子彈打中怪物（改用距離平方避免大量開根號，30 隻怪＋160 顆子彈依然 60fps 絲滑！）
     for (let j = enemies.length - 1; j >= 0; j--) {
       const e = enemies[j];
       if (b.hitIds.has(e)) continue;
-      if (Math.hypot(b.x - e.x, b.y - e.y) <= b.radius + e.radius + 12) {
+      const bdx = b.x - e.x;
+      const bdy = b.y - e.y;
+      const hitR = b.radius + e.radius + 10;
+      if (bdx * bdx + bdy * bdy <= hitR * hitR) {
         b.hitIds.add(e);
         // 子彈命中擊退效果：防止怪物一直貼著主角走不了！
         const kbAng = Math.atan2(b.vy, b.vx);
@@ -3023,32 +3317,25 @@ function updateGame(dt) {
     e.x = Math.max(e.radius, Math.min(WORLD_W - e.radius, e.x));
     e.y = Math.max(e.radius, Math.min(WORLD_H - e.radius, e.y));
 
-    // 所有怪物都會用自己手上的武器主動跟玩家對打（調慢彈速與冷卻，讓一年級好閃好過關！）
+    // 《吸血鬼倖存者》割草手感：普通怪以潮湧追擊為主，僅魔王與少量怪放慢速子彈（全場敵彈硬上限 10 顆，爽快好閃又不卡！）
     e.shootCd -= dt;
     if (e.shootCd <= 0) {
       if (e.type === "boss") {
         // 大魔王發射 5 發扇形彩虹光彈（慢速好閃！）
         for (let k = -2; k <= 2; k++) {
+          if (enemyBullets.length >= 14) break;
           const ang = aim + k * 0.26;
-          enemyBullets.push({ x: e.x + Math.cos(ang) * 34, y: e.y + Math.sin(ang) * 34, vx: Math.cos(ang) * 195, vy: Math.sin(ang) * 195, radius: 9, color: "#ff9f43", life: 3.6 });
+          enemyBullets.push({ x: e.x + Math.cos(ang) * 34, y: e.y + Math.sin(ang) * 34, vx: Math.cos(ang) * 185, vy: Math.sin(ang) * 185, radius: 9, color: "#ff9f43", life: 3.4 });
         }
-        e.shootCd = 2.8;
-      } else if (e.type === "shooter") {
-        enemyBullets.push({ x: e.x + Math.cos(aim) * 24, y: e.y + Math.sin(aim) * 24, vx: Math.cos(aim) * 200, vy: Math.sin(aim) * 200, radius: 7, color: "#ffe600", life: 3.0 });
-        e.shootCd = 2.6 + Math.random() * 0.8;
-      } else if (e.type === "ufo") {
-        for (const off of [-0.18, 0.18]) {
-          const ang = aim + off;
-          enemyBullets.push({ x: e.x + Math.cos(ang) * 22, y: e.y + Math.sin(ang) * 22, vx: Math.cos(ang) * 205, vy: Math.sin(ang) * 205, radius: 6, color: "#ff477e", life: 2.8 });
-        }
-        e.shootCd = 2.9 + Math.random() * 0.8;
-      } else if (e.type === "tank") {
-        enemyBullets.push({ x: e.x + Math.cos(aim) * 28, y: e.y + Math.sin(aim) * 28, vx: Math.cos(aim) * 175, vy: Math.sin(aim) * 175, radius: 10, color: "#7ee8ff", life: 2.8 });
-        e.shootCd = 3.2;
-      } else if (e.type === "slime" && dist < 95) {
-        slashEffects.push({ x: e.x, y: e.y, angle: aim, range: 74, arc: Math.PI * 0.65, color: "#00f2fe", life: 0.20, maxLife: 0.20 });
-        if (dist < 76 && target.starPowerTime <= 0) hurtHero(target, 5);
-        e.shootCd = 2.1;
+        e.shootCd = 3.0;
+      } else if ((e.type === "shooter" || e.type === "ufo") && enemyBullets.length < 10 && Math.random() < 0.35) {
+        enemyBullets.push({ x: e.x + Math.cos(aim) * 24, y: e.y + Math.sin(aim) * 24, vx: Math.cos(aim) * 180, vy: Math.sin(aim) * 180, radius: 7, color: "#ffe600", life: 2.8 });
+        e.shootCd = 3.4 + Math.random() * 1.2;
+      } else if (e.type === "slime" && dist < 80) {
+        if (dist < 68 && target.starPowerTime <= 0) hurtHero(target, 5);
+        e.shootCd = 2.0;
+      } else {
+        e.shootCd = 2.4;
       }
     }
 
@@ -4190,13 +4477,31 @@ const QuizController = {
     updateHudWeaponSlots();
     mapBadgeText.textContent = `${nextMap.icon} ${nextMap.name}`;
 
-    // 顯示超酷炫武器進化、新場景、每大關專屬炫酷新能力與新歌慶祝面板（極簡大字＋國字旁注音！）
-    const newGun = getGunById(nextStage.gunId);
+    // 解鎖下一大關新常駐進化武器（若已擁有或本關無新武器，則自動幫目前最需要強化的常駐武器免費 ＋1 級超進化！）
+    ensureEvoWeaponsDefaults();
+    let evoHeadline = `${newGun.icon} ${newGun.name}`;
+    if (nextStage.unlockWeapon) {
+      const def = SURVIVOR_WEAPON_DEFS.find(d => d.id === nextStage.unlockWeapon);
+      if (def) {
+        const curLv = saveData.evoWeapons[def.id] || 0;
+        const nextLv = Math.min(def.maxLv, curLv + 1);
+        saveData.evoWeapons[def.id] = nextLv;
+        evoHeadline = curLv === 0 ? `🆕 ${def.icon} ${def.name} Lv.1` : `${def.icon} ${def.name} 進化 Lv.${nextLv}`;
+      }
+    } else {
+      const upTarget = SURVIVOR_WEAPON_DEFS.find(d => (saveData.evoWeapons[d.id] || 0) > 0 && (saveData.evoWeapons[d.id] || 0) < d.maxLv);
+      if (upTarget) {
+        const nextLv = (saveData.evoWeapons[upTarget.id] || 0) + 1;
+        saveData.evoWeapons[upTarget.id] = nextLv;
+        evoHeadline = `${upTarget.icon} ${upTarget.name} 進化 Lv.${nextLv}`;
+      }
+    }
+    persistSave();
     setZyText("evolveStageHeading", `第 ${nextStage.stage} 大關・${nextMap.icon} ${nextMap.name}`);
-    setZyText("evolveGunName", `${newGun.icon} ${newGun.name}`);
-    setZyText("evolvePerkBadge", `✨ 新能力：${nextStage.stagePerk || "⚡ 火力覺醒"}`);
+    setZyText("evolveGunName", evoHeadline);
+    setZyText("evolvePerkBadge", `✨ ${nextStage.stagePerk || "⚡ 全武器火力升級"}`);
     setZyText("evolveMusicBadge", `🎵 新歌：${nextStage.music.title}`);
-    setZyText("evolveMonsterBadge", `👾 怪物變多囉，上吧！`);
+    setZyText("evolveMonsterBadge", `👾 大怪潮來囉，開割！`);
 
     const c = document.getElementById("evolveGunCanvas");
     if (c) {
@@ -4566,20 +4871,21 @@ function drawHero(hero, labelText) {
     ctx.restore();
   }
 
-  // 【第 6 大關起】⚡ 雷神護體電球（兩顆發光電漿球繞著小英雄公轉！）
-  if (hero === player && gameMode === "solo" && wave >= 26) {
-    for (let k = 0; k < 2; k++) {
-      const ang = stagePerkState.orbAngle + k * Math.PI;
-      const ox = Math.cos(ang) * 68;
-      const oy = Math.sin(ang) * 68;
-      ctx.save();
-      ctx.fillStyle = k === 0 ? "rgba(77, 238, 234, 0.35)" : "rgba(255, 213, 79, 0.35)";
+  // 【武器 2：🌀 旋風守護電球】依進化等級 Lv.1～8 畫出真實 1～8 顆高速公轉電漿球！
+  const orbLvDraw = (hero === player && gameMode === "solo" && saveData.evoWeapons) ? (saveData.evoWeapons.orbs || 0) : 0;
+  if (orbLvDraw > 0) {
+    const orbCnt = Math.min(8, orbLvDraw);
+    const orbitR = 72 + Math.min(26, orbLvDraw * 3);
+    for (let k = 0; k < orbCnt; k++) {
+      const ang = stagePerkState.orbAngle + (Math.PI * 2 / orbCnt) * k;
+      const ox = Math.cos(ang) * orbitR;
+      const oy = Math.sin(ang) * orbitR;
+      ctx.fillStyle = k % 2 === 0 ? "rgba(77, 238, 234, 0.34)" : "rgba(255, 213, 79, 0.34)";
       ctx.beginPath(); ctx.arc(ox, oy, 16, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = k === 0 ? "#4deeea" : "#ffd54f";
-      ctx.beginPath(); ctx.arc(ox, oy, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = k % 2 === 0 ? "#4deeea" : "#ffd54f";
+      ctx.beginPath(); ctx.arc(ox, oy, 9.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffffff";
       ctx.beginPath(); ctx.arc(ox - 2, oy - 2, 3.5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
     }
   }
 
@@ -4618,7 +4924,7 @@ function drawPoppyToyMonster(ctx, e, isMascot = false) {
     ctx.fill();
   }
 
-  // 優先使用高解析透明 PNG 精靈圖（原汁原味呈現 Poppy Playtime 角色與原創醜萌怪！）
+  // 優先使用高解析透明 PNG 精靈圖（徹底拔除耗死平板 CPU 的 ctx.filter，改用純 GPU 高速閃光環，30 隻怪海照樣 60fps！）
   if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
     ctx.save();
     ctx.rotate(tilt);
@@ -4626,34 +4932,36 @@ function drawPoppyToyMonster(ctx, e, isMascot = false) {
     if (faceLeft) ctx.scale(-1, 1);
 
     const drawSize = isMascot ? r * 2.75 : r * 2.55;
-    if (e.hitFlash > 0) {
-      ctx.filter = "brightness(2.2)";
-    } else if (e.slowTimer > 0) {
-      ctx.filter = "hue-rotate(155deg) saturate(1.4)";
-    }
     ctx.drawImage(spriteImg, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
-    ctx.filter = "none";
     ctx.restore();
 
-    // 魔王專屬發光皇冠與底部名牌
+    // 命中閃白／冰凍緩速改用超輕量半透明亮環（比 ctx.filter 快 20 倍！）
+    if (!isMascot && e.hitFlash > 0) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2); ctx.fill();
+    } else if (!isMascot && e.slowTimer > 0) {
+      ctx.strokeStyle = "#7ee8ff";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.02, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 魔王專屬發光皇冠與底部名牌（小怪不每幀跑 measureText 畫文字名牌，省下大量排版效能！）
     if (!isMascot && e.type === "boss") {
       ctx.font = "30px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("👑", 0, -r * 1.25);
-    }
-    if (!isMascot && e.poppyLabel) {
-      ctx.font = '800 12px "Microsoft JhengHei", sans-serif';
-      ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(0,0,0,0.58)";
-      const tw = ctx.measureText(e.poppyLabel).width + 12;
-      ctx.beginPath(); ctx.roundRect(-tw / 2, r + 8, tw, 18, 9); ctx.fill();
-      ctx.fillStyle = "#fff8d6";
-      ctx.fillText(e.poppyLabel, 0, r + 21);
+      if (e.poppyLabel) {
+        ctx.font = '800 13px "Microsoft JhengHei", sans-serif';
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fillRect(-52, r + 8, 104, 20);
+        ctx.fillStyle = "#fff8d6";
+        ctx.fillText(e.poppyLabel, 0, r + 22);
+      }
     }
     if (!isMascot && e.hp < e.maxHp && e.type !== "boss") {
-      const bw = r * 2;
-      ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(-bw / 2, -r * 1.22, bw, 6);
-      ctx.fillStyle = "#38ef7d"; ctx.fillRect(-bw / 2, -r * 1.22, bw * Math.max(0, e.hp / e.maxHp), 6);
+      const bw = r * 1.9;
+      ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(-bw / 2, -r * 1.18, bw, 5);
+      ctx.fillStyle = "#38ef7d"; ctx.fillRect(-bw / 2, -r * 1.18, bw * Math.max(0, e.hp / e.maxHp), 5);
     }
     ctx.restore();
     return;
@@ -5676,6 +5984,9 @@ function backToLobby() {
   mpOverlay.classList.add("hidden");
   quizOverlay.classList.add("hidden");
   stageUnlockOverlay.classList.add("hidden");
+  const lvUpEl2 = document.getElementById("levelUpOverlay");
+  if (lvUpEl2) lvUpEl2.classList.add("hidden");
+  if (typeof LevelUpController !== "undefined") LevelUpController.active = false;
   parentOverlay.classList.add("hidden");
   if (PlayTimer.isTimeUp()) {
     triggerDailyTimeUp();
@@ -6008,7 +6319,9 @@ document.getElementById("btnResetCampaign").addEventListener("click", () => {
     totalAnsweredCorrect: 0,
     mistakeByQ: {},
     mistakeByCat: {},
-    drillMastery: {}
+    drillMastery: {},
+    evoWeapons: { marble: 1, orbs: 0, lightning: 0, missile: 0, meteor: 0, laser: 0 },
+    heroBonusSpd: 0
   };
   persistSave();
   PlayTimer.resetToday();

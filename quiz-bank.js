@@ -774,8 +774,8 @@ const CAMPAIGN_STAGES = [
     stage: 1,
     waveStart: 1,
     waveEnd: 5,
-    title: "第 1 大關・星際起飛",
-    stagePerk: "⚡ 雷射光束覺醒",
+    title: "第 1 大關・彈珠起飛",
+    stagePerk: "🔫 彈珠神槍進化啟動",
     music: {
       title: "星期五晚上", artist: "Energy",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/77/c1/e1/77c1e1ea-3dfc-a443-3ae1-a6c605c29221/mzaf_10129747841768085775.plus.aac.p.m4a",
@@ -783,8 +783,9 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "water_pistol",
     meleeId: "wood_sword",
-    baseEnemyCount: 4,
-    maxConcurrent: 3,
+    unlockWeapon: "marble",
+    baseEnemyCount: 12,
+    maxConcurrent: 7,
     questions: [
       {
         id: "q1",
@@ -849,8 +850,8 @@ const CAMPAIGN_STAGES = [
     stage: 2,
     waveStart: 6,
     waveEnd: 10,
-    title: "第 2 大關・彩虹連線",
-    stagePerk: "🌀 星際傳送光門",
+    title: "第 2 大關・電球守護",
+    stagePerk: "⚡ 新增武器：旋風守護電球",
     music: {
       title: "APT.", artist: "ROSÉ & Bruno Mars",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7a/15/38/7a1538f3-f41a-a2eb-0f24-8eb6712ee043/mzaf_7740628412097685267.plus.aac.p.m4a",
@@ -858,8 +859,9 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "rainbow_shotgun",
     meleeId: "light_saber",
-    baseEnemyCount: 5,
-    maxConcurrent: 3,
+    unlockWeapon: "orbs",
+    baseEnemyCount: 18,
+    maxConcurrent: 10,
     questions: [
       {
         id: "q6",
@@ -924,8 +926,8 @@ const CAMPAIGN_STAGES = [
     stage: 3,
     waveStart: 11,
     waveEnd: 15,
-    title: "第 3 大關・閃電衝刺",
-    stagePerk: "⚡ 連鎖閃電＋治療光圈",
+    title: "第 3 大關・天雷轟擊",
+    stagePerk: "⚡ 新增武器：天雷連鎖閃電",
     music: {
       title: "Try Everything", artist: "Shakira（動物方城市）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/28/c8/2d/28c82d58-fe60-4517-a0da-e322fe96e979/mzaf_16490713264143380765.plus.aac.p.m4a",
@@ -933,8 +935,9 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "lightning_laser",
     meleeId: "thunder_spear",
-    baseEnemyCount: 6,
-    maxConcurrent: 4,
+    unlockWeapon: "lightning",
+    baseEnemyCount: 25,
+    maxConcurrent: 13,
     questions: [
       {
         id: "q11",
@@ -998,8 +1001,8 @@ const CAMPAIGN_STAGES = [
     stage: 4,
     waveStart: 16,
     waveEnd: 20,
-    title: "第 4 大關・急凍冰霜",
-    stagePerk: "❄️ 冰霜緩速星陣",
+    title: "第 4 大關・急凍超進化",
+    stagePerk: "❄️ 全武器免費 ＋1 級進化",
     music: {
       title: "Soda Pop", artist: "Saja Boys（KPop Demon Hunters）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9c/77/47/9c77475f-bbd8-a691-d45e-b759a8a52912/mzaf_7746732510469093884.plus.aac.p.m4a",
@@ -1007,8 +1010,8 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "frost_rifle",
     meleeId: "frost_cleaver",
-    baseEnemyCount: 7,
-    maxConcurrent: 4,
+    baseEnemyCount: 32,
+    maxConcurrent: 16,
     questions: [
       {
         id: "q16",
@@ -1073,8 +1076,8 @@ const CAMPAIGN_STAGES = [
     stage: 5,
     waveStart: 21,
     waveEnd: 25,
-    title: "第 5 大關・煙火轟炸",
-    stagePerk: "🌠 星空流星雨",
+    title: "第 5 大關・龍炎飛彈",
+    stagePerk: "🐉 新增武器：龍炎追蹤飛彈",
     music: {
       title: "Kiss the Sky", artist: "Maren Morris（荒野機器人）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/52/a5/08/52a50887-d678-7b18-66ae-a585c0a50adf/mzaf_12999812326881063451.plus.aac.p.m4a",
@@ -1082,8 +1085,9 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "candy_bazooka",
     meleeId: "twin_saber",
-    baseEnemyCount: 8,
-    maxConcurrent: 5,
+    unlockWeapon: "missile",
+    baseEnemyCount: 42,
+    maxConcurrent: 19,
     questions: [
       {
         id: "q21",
@@ -1147,8 +1151,8 @@ const CAMPAIGN_STAGES = [
     stage: 6,
     waveStart: 26,
     waveEnd: 30,
-    title: "第 6 大關・超人獨角獸",
-    stagePerk: "⚡ 雷神護體電球",
+    title: "第 6 大關・四武齊發",
+    stagePerk: "⚡ 全武器火力再超進化",
     music: {
       title: "Superman", artist: "倪子岡",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e7/33/e6/e733e62a-1890-4505-c57c-42b27d059cd4/mzaf_5840924708711719496.plus.aac.p.m4a",
@@ -1156,8 +1160,8 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "unicorn_blaster",
     meleeId: "dragon_katana",
-    baseEnemyCount: 9,
-    maxConcurrent: 5,
+    baseEnemyCount: 52,
+    maxConcurrent: 22,
     questions: [
       {
         id: "q26",
@@ -1221,8 +1225,8 @@ const CAMPAIGN_STAGES = [
     stage: 7,
     waveStart: 31,
     waveEnd: 35,
-    title: "第 7 大關・星辰掃射",
-    stagePerk: "🌈 霓虹極光光波",
+    title: "第 7 大關・流星轟炸",
+    stagePerk: "🌠 新增武器：星空彩虹流星雨",
     music: {
       title: "稻香", artist: "周杰倫",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/af/d8/da/afd8daa7-b2aa-fb44-b4e0-258ad25187f5/mzaf_18323630198043973445.plus.aac.p.m4a",
@@ -1230,8 +1234,9 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "star_minigun",
     meleeId: "star_scythe",
-    baseEnemyCount: 10,
-    maxConcurrent: 5,
+    unlockWeapon: "meteor",
+    baseEnemyCount: 64,
+    maxConcurrent: 24,
     questions: [
       {
         id: "q31",
@@ -1296,8 +1301,8 @@ const CAMPAIGN_STAGES = [
     stage: 8,
     waveStart: 36,
     waveEnd: 40,
-    title: "第 8 大關・磁能光柱",
-    stagePerk: "🛡️ 星際能量護盾",
+    title: "第 8 大關・護盾無雙",
+    stagePerk: "🛡️ 能量護盾＋全武器進化",
     music: {
       title: "Bling-Bang-Bang-Born", artist: "Creepy Nuts",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5c/54/5e/5c545e9a-c8ca-c673-f85d-a74b14c2c882/mzaf_2313943576213161760.plus.aac.p.m4a",
@@ -1305,8 +1310,8 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "railgun",
     meleeId: "dragon_greatsword",
-    baseEnemyCount: 11,
-    maxConcurrent: 6,
+    baseEnemyCount: 76,
+    maxConcurrent: 26,
     questions: [
       {
         id: "q36",
@@ -1371,8 +1376,8 @@ const CAMPAIGN_STAGES = [
     stage: 9,
     waveStart: 41,
     waveEnd: 45,
-    title: "第 9 大關・黃金巨龍",
-    stagePerk: "🐉 龍炎追蹤飛彈",
+    title: "第 9 大關・極光掃射",
+    stagePerk: "🌈 新增武器：360° 極光掃射雷射",
     music: {
       title: "Golden", artist: "HUNTR/X（KPop Demon Hunters）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4a/9d/a1/4a9da1c4-096f-8f45-4a3b-c883c45ca451/mzaf_3059921854949935161.plus.aac.p.m4a",
@@ -1380,8 +1385,9 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "dragon_cannon",
     meleeId: "phoenix_sword",
-    baseEnemyCount: 12,
-    maxConcurrent: 6,
+    unlockWeapon: "laser",
+    baseEnemyCount: 90,
+    maxConcurrent: 28,
     questions: [
       {
         id: "q41",
@@ -1446,8 +1452,8 @@ const CAMPAIGN_STAGES = [
     stage: 10,
     waveStart: 46,
     waveEnd: 50,
-    title: "第 10 大關・宇宙王者終戰",
-    stagePerk: "👑 王者彩虹覺醒",
+    title: "第 10 大關・六武割草王者",
+    stagePerk: "👑 六把武器全開・終極無雙",
     music: {
       title: "Zoo", artist: "Shakira（動物方城市 2）",
       audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4e/80/c1/4e80c137-3efd-8051-6a8b-47831fccb1db/mzaf_17520220544889564927.plus.aac.p.m4a",
@@ -1455,8 +1461,8 @@ const CAMPAIGN_STAGES = [
     },
     gunId: "cosmic_king_cannon",
     meleeId: "rainbow_genesis_sword",
-    baseEnemyCount: 13,
-    maxConcurrent: 7,
+    baseEnemyCount: 105,
+    maxConcurrent: 30,
     questions: [
       {
         id: "q46",
