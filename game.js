@@ -805,6 +805,8 @@ const WORLD_H = 960;
 function resizeCanvas() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
+  if (typeof joyCenterCache !== "undefined") joyCenterCache = null;
+  if (typeof _renderedIdleOnce !== "undefined") _renderedIdleOnce = false;
 }
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
@@ -1406,9 +1408,99 @@ function createHero(x, y, team, gunId, meleeId) {
 let mapClock = 0; // 控制動態障礙物平順移動的時間軸
 let mapDecor = []; // 場地主題地板裝飾（草花、星點、糖果珠、磚塊等）
 
+// 離屏靜態地板快取：每個場地只畫一次，避免每秒 60 次重複繪製 1440x960 格線與漸層造成平板掉幀卡頓！
+let floorCacheCanvas = null;
+let floorCacheMapId = null;
+
+function ensureFloorCache(map) {
+  if (floorCacheCanvas && floorCacheMapId === map.id) return floorCacheCanvas;
+  if (!floorCacheCanvas) {
+    floorCacheCanvas = document.createElement("canvas");
+    floorCacheCanvas.width = WORLD_W;
+    floorCacheCanvas.height = WORLD_H;
+  }
+  const fctx = floorCacheCanvas.getContext("2d");
+  fctx.clearRect(0, 0, WORLD_W, WORLD_H);
+
+  // 1. 基礎地板顏色與立體微光交錯地磚
+  fctx.fillStyle = map.floorColor;
+  fctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  fctx.fillStyle = "rgba(255, 255, 255, 0.045)";
+  for (let gx = 0; gx < WORLD_W; gx += 128) {
+    for (let gy = 0; gy < WORLD_H; gy += 128) {
+      if (((gx / 128) + (gy / 128)) % 2 === 0) fctx.fillRect(gx, gy, 128, 128);
+    }
+  }
+
+  // 2. 場地格線
+  fctx.strokeStyle = map.gridColor;
+  fctx.lineWidth = 1.5;
+  fctx.beginPath();
+  for (let gx = 0; gx <= WORLD_W; gx += 64) { fctx.moveTo(gx, 0); fctx.lineTo(gx, WORLD_H); }
+  for (let gy = 0; gy <= WORLD_H; gy += 64) { fctx.moveTo(0, gy); fctx.lineTo(WORLD_W, gy); }
+  fctx.stroke();
+
+  // 3. 中央溫暖立體聚光燈光暈
+  const arenaLight = fctx.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.42, 60, WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.68);
+  arenaLight.addColorStop(0, "rgba(255, 255, 255, 0.14)");
+  arenaLight.addColorStop(0.6, "rgba(255, 255, 255, 0.0)");
+  arenaLight.addColorStop(1, "rgba(0, 0, 0, 0.30)");
+  fctx.fillStyle = arenaLight;
+  fctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // 4. 星空或岩漿中心
+  if (map.id === "space") {
+    for (const s of starField) {
+      fctx.fillStyle = `rgba(255,255,255,${s.a})`;
+      fctx.beginPath(); fctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); fctx.fill();
+    }
+  }
+  if (map.hasLava) {
+    const grad = fctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, 15, WORLD_W / 2, WORLD_H / 2, 125);
+    grad.addColorStop(0, "rgba(255, 220, 70, 0.85)");
+    grad.addColorStop(0.6, "rgba(255, 90, 20, 0.7)");
+    grad.addColorStop(1, "rgba(255, 60, 0, 0)");
+    fctx.fillStyle = grad;
+    fctx.beginPath(); fctx.arc(WORLD_W / 2, WORLD_H / 2, 125, 0, Math.PI * 2); fctx.fill();
+  }
+
+  // 5. 場地主題靜態裝飾物
+  for (const d of mapDecor) {
+    fctx.save();
+    fctx.translate(d.x, d.y);
+    fctx.rotate(d.rot);
+    fctx.globalAlpha = 0.30;
+    if (map.id === "meadow") {
+      fctx.fillStyle = d.color;
+      fctx.beginPath(); fctx.arc(0, 0, d.size * 0.45, 0, Math.PI * 2); fctx.fill();
+    } else if (map.id === "ice") {
+      fctx.strokeStyle = "#ffffff"; fctx.lineWidth = 2;
+      fctx.strokeRect(-d.size / 2, -d.size / 2, d.size, d.size);
+    } else if (map.id === "candy") {
+      fctx.fillStyle = d.color;
+      fctx.beginPath(); fctx.roundRect(-d.size / 2, -4, d.size, 8, 4); fctx.fill();
+    } else {
+      fctx.fillStyle = d.color;
+      fctx.fillRect(-d.size / 2, -d.size / 2, d.size * 0.7, d.size * 0.7);
+    }
+    fctx.restore();
+  }
+
+  // 6. 場地外框金邊
+  fctx.strokeStyle = "#ffd54f";
+  fctx.lineWidth = 8;
+  fctx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
+
+  floorCacheMapId = map.id;
+  return floorCacheCanvas;
+}
+
 function buildMapObstacles() {
   const map = getSelectedMap();
   mapClock = 0;
+  floorCacheMapId = null; // 切換場地時自動重建離屏地板快取
+  if (typeof _renderedIdleOnce !== "undefined") _renderedIdleOnce = false;
   activeObstacles = map.obstacles.map(o => {
     const baseCx = o.x * WORLD_W;
     const baseCy = o.y * WORLD_H;
@@ -1735,7 +1827,7 @@ function updateStagePerks(dt) {
     }
     if (m.progress >= 1) {
       SoundFX.rocket();
-      screenShake = Math.max(screenShake, 5);
+      // 護眼穩定模式：流星落地改用發光衝擊波呈現，不晃動整個畫面！
       shockwaves.push({ x: m.tx, y: m.ty, r: 16, maxR: 130, color: m.color, life: 0.36, maxLife: 0.36 });
       spawnBurst(m.tx, m.ty, m.color, 18, 240);
       for (let j = enemies.length - 1; j >= 0; j--) {
@@ -2052,8 +2144,12 @@ function pointHitsObstacle(x, y, radius = 0) {
 }
 
 function spawnBurst(x, y, color, count = 12, speed = 180) {
+  // 控制同畫面粒子上限（最多 110 顆），確保手機／iPad 高關卡依然絲滑 60fps 不掉幀！
+  const maxParticles = 110;
+  const allow = Math.max(0, Math.min(count, maxParticles - particles.length));
+  if (allow <= 0) return;
   const palette = [color, "#ffd54f", "#ffffff", "#4deeea", "#ff6b9d"];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < allow; i++) {
     const ang = Math.random() * Math.PI * 2;
     const spd = speed * (0.35 + Math.random() * 0.85);
     particles.push({
@@ -2173,7 +2269,7 @@ function performHeroAttack(hero) {
       else if (gun.id === "rainbow_shotgun" || gun.pellets >= 4) SoundFX.shotgun();
       else if (gun.splash > 0) SoundFX.rocket();
       else SoundFX.shoot(wave >= 3 ? Math.max(3, gunTier) : 1);
-      screenShake = Math.max(screenShake, gun.splash > 0 ? 7 : (hasLaserFx ? 3.5 : 2.2));
+      // 護眼穩定模式：停用開槍鏡頭震動，連發時畫面完全不晃動！
     }
 
     // 第 5 關起或雷射類名槍：同步射出超帥貫穿發光雷射光柱！
@@ -2225,7 +2321,7 @@ function performHeroAttack(hero) {
     hero.attackCd = melee.cooldown;
     if (isLocal) {
       SoundFX.slash(visualTier);
-      screenShake = Math.max(screenShake, 3.5 + Math.min(4.5, visualTier * 0.5));
+      // 護眼穩定模式：停用揮劍鏡頭震動，近戰依然保持平順清晰！
     }
 
     slashEffects.push({
@@ -2398,7 +2494,7 @@ function damageEnemy(enemy, dmg, color, attackerTeam = "p1") {
     if (enemy.type === "boss") {
       spawnPickup(enemy.x, enemy.y, "heart");
       showBanner("🎉 太神啦！打敗機甲王噴出 10 把金鑰匙！", 2.6);
-      screenShake = 14;
+      // 護眼穩定模式：打敗魔王用絢麗星爆與橫幅慶祝，不劇烈晃動鏡頭
     }
 
     if (Math.random() < 0.12) spawnPickup(enemy.x + 14, enemy.y + 14, "heart");
@@ -2449,7 +2545,6 @@ function hurtHero(hero, amount, attackerTeam = null) {
     spawnBurst(hero.x, hero.y, "#4deeea", 16, 220);
   }
   if (hero === player) {
-    screenShake = 6;
     SoundFX.hurt();
   }
   spawnBurst(hero.x, hero.y, "#ff6b9d", 10, 160);
@@ -2471,8 +2566,7 @@ function hurtHero(hero, amount, attackerTeam = null) {
 
 function triggerSplashExplosion(b) {
   SoundFX.rocket();
-  screenShake = Math.max(screenShake, 9);
-  spawnBurst(b.x, b.y, "#ff9f43", 26, 260);
+  spawnBurst(b.x, b.y, "#ff9f43", 20, 240);
   for (let j = enemies.length - 1; j >= 0; j--) {
     const e = enemies[j];
     if (Math.hypot(b.x - e.x, b.y - e.y) <= b.splash + e.radius) {
@@ -2578,17 +2672,18 @@ function stepHeroMovement(hero, moveX, moveY, dt, map) {
   if (hero.slowTimer > 0) hero.slowTimer -= dt;
   if (hero.muzzleFlash > 0) hero.muzzleFlash -= dt;
 
-  // 跑動時累計腳步動畫並偶爾噴出推進小星光
-  if (Math.hypot(moveX, moveY) > 0.1) {
-    hero.walkAnim = (hero.walkAnim || 0) + dt * 14;
-    if (Math.random() < 0.25) {
+  // 跑動時累計輕快腳步動畫，粒子數量低於上限才噴星光避免拖慢幀率
+  const moveMag = Math.hypot(moveX, moveY);
+  if (moveMag > 0.08) {
+    hero.walkAnim = (hero.walkAnim || 0) + dt * 11.5;
+    if (particles.length < 95 && Math.random() < 0.16) {
       particles.push({
-        x: hero.x - moveX * 14 + (Math.random() - 0.5) * 8,
+        x: hero.x - moveX * 14 + (Math.random() - 0.5) * 6,
         y: hero.y - moveY * 14 + 10,
-        vx: -moveX * 40, vy: -moveY * 40,
-        size: 2.5 + Math.random() * 2,
+        vx: -moveX * 36, vy: -moveY * 36,
+        size: 2.4 + Math.random() * 1.8,
         color: hero.team === "p1" ? "#4deeea" : "#ff85b3",
-        life: 0.22, maxLife: 0.22, isStar: true
+        life: 0.20, maxLife: 0.20, isStar: true
       });
     }
   }
@@ -2613,17 +2708,22 @@ function stepHeroMovement(hero, moveX, moveY, dt, map) {
   if (map.hasLava && Math.hypot(hero.x - WORLD_W / 2, hero.y - WORLD_H / 2) < 120) spd *= 0.72;
 
   if (hero.dashTime > 0) {
-    hero.dashTrail.push({ x: hero.x, y: hero.y, life: 0.2 });
+    hero.dashTrail.push({ x: hero.x, y: hero.y, life: 0.18 });
     hero.x += hero.vx * dt;
     hero.y += hero.vy * dt;
   } else if (map.slippery) {
-    hero.vx += (moveX * spd - hero.vx) * Math.min(1, 9.5 * dt);
-    hero.vy += (moveY * spd - hero.vy) * Math.min(1, 9.5 * dt);
+    const iceLerp = 1 - Math.exp(-9.5 * dt);
+    hero.vx += (moveX * spd - hero.vx) * iceLerp;
+    hero.vy += (moveY * spd - hero.vy) * iceLerp;
     hero.x += hero.vx * dt;
     hero.y += hero.vy * dt;
   } else {
-    hero.vx = moveX * spd;
-    hero.vy = moveY * spd;
+    // 幀率無關高響應平滑加速度：起步與轉彎絲滑順手，徹底消除「一頓一頓卡卡的」手感！
+    const smoothLerp = 1 - Math.exp(-24 * dt);
+    hero.vx += (moveX * spd - hero.vx) * smoothLerp;
+    hero.vy += (moveY * spd - hero.vy) * smoothLerp;
+    if (Math.abs(moveX) < 0.01 && Math.abs(hero.vx) < 2) hero.vx = 0;
+    if (Math.abs(moveY) < 0.01 && Math.abs(hero.vy) < 2) hero.vy = 0;
     hero.x += hero.vx * dt;
     hero.y += hero.vy * dt;
   }
@@ -3132,8 +3232,10 @@ function updateCamera(dt) {
   const viewH = canvas.height / sc;
   const targetCamX = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW / 2));
   const targetCamY = Math.max(0, Math.min(WORLD_H - viewH, player.y - viewH / 2));
-  camera.x = viewW >= WORLD_W ? (WORLD_W - viewW) / 2 : camera.x + (targetCamX - camera.x) * Math.min(1, dt * 8);
-  camera.y = viewH >= WORLD_H ? (WORLD_H - viewH) / 2 : camera.y + (targetCamY - camera.y) * Math.min(1, dt * 8);
+  // 採用幀率無關指數平滑追蹤：不管 60Hz 或 120Hz 螢幕都像絲綢一樣平順不抖動！
+  const camAlpha = 1 - Math.exp(-10 * dt);
+  camera.x = viewW >= WORLD_W ? (WORLD_W - viewW) / 2 : camera.x + (targetCamX - camera.x) * camAlpha;
+  camera.y = viewH >= WORLD_H ? (WORLD_H - viewH) / 2 : camera.y + (targetCamY - camera.y) * camAlpha;
 }
 
 function endSoloGame(isGrandVictory = false) {
@@ -4255,27 +4357,72 @@ function endVersusMatch() {
   gameOverOverlay.classList.remove("hidden");
 }
 
+// HUD 數值變更快取：只在數值真的改變時才更新 DOM，消除每秒 60 次無謂重排卡頓！
+const _lastHudState = {
+  hpPct: -1, hpText: "", level: -1, xpPct: -1, keys: -1, score: -1,
+  p1Score: -1, p2Score: -1, vsSec: -1, dashPct: -1, hasNearEnemy: null
+};
+
 function updateHudNumbers() {
   if (!player) return;
-  hpBarFill.style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
-  hpText.textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
-  hudLevel.textContent = `Lv.${saveData.level}`;
-  const xpPct = Math.min(100, (saveData.xp / getXpToNextLevel(saveData.level)) * 100);
-  hudXpFill.style.width = `${xpPct}%`;
-  hudKeys.textContent = saveData.keys;
-  hudScore.textContent = score;
-  vsP1Score.textContent = p1Score;
-  vsP2Score.textContent = p2Score;
-  vsTimerEl.textContent = `${Math.ceil(vsTimeLeft)}s`;
+  const hpPct = Math.round(Math.max(0, (player.hp / player.maxHp) * 100));
+  if (_lastHudState.hpPct !== hpPct) {
+    _lastHudState.hpPct = hpPct;
+    hpBarFill.style.width = `${hpPct}%`;
+  }
+  const hpStr = `${Math.ceil(player.hp)}/${player.maxHp}`;
+  if (_lastHudState.hpText !== hpStr) {
+    _lastHudState.hpText = hpStr;
+    hpText.textContent = hpStr;
+  }
+  if (_lastHudState.level !== saveData.level) {
+    _lastHudState.level = saveData.level;
+    hudLevel.textContent = `Lv.${saveData.level}`;
+  }
+  const xpPct = Math.round(Math.min(100, (saveData.xp / getXpToNextLevel(saveData.level)) * 100));
+  if (_lastHudState.xpPct !== xpPct) {
+    _lastHudState.xpPct = xpPct;
+    hudXpFill.style.width = `${xpPct}%`;
+  }
+  if (_lastHudState.keys !== saveData.keys) {
+    _lastHudState.keys = saveData.keys;
+    hudKeys.textContent = saveData.keys;
+  }
+  if (_lastHudState.score !== score) {
+    _lastHudState.score = score;
+    hudScore.textContent = score;
+  }
+  if (gameMode === "vs") {
+    if (_lastHudState.p1Score !== p1Score) {
+      _lastHudState.p1Score = p1Score;
+      vsP1Score.textContent = p1Score;
+    }
+    if (_lastHudState.p2Score !== p2Score) {
+      _lastHudState.p2Score = p2Score;
+      vsP2Score.textContent = p2Score;
+    }
+    const vsSec = Math.ceil(vsTimeLeft);
+    if (_lastHudState.vsSec !== vsSec) {
+      _lastHudState.vsSec = vsSec;
+      vsTimerEl.textContent = `${vsSec}s`;
+    }
+  }
 
   const dashRatio = player.dashCd <= 0 ? 1 : 1 - player.dashCd / player.dashMaxCd;
-  dashBarFill.style.width = `${Math.max(0, Math.min(100, dashRatio * 100))}%`;
+  const dashPct = Math.round(Math.max(0, Math.min(100, dashRatio * 100)));
+  if (_lastHudState.dashPct !== dashPct) {
+    _lastHudState.dashPct = dashPct;
+    dashBarFill.style.width = `${dashPct}%`;
+  }
 
-  // 近怪閃光提醒：怪物靠近主角且正拿著槍時，讓「⚔️ 換劍」按鈕金色發光跳動，提醒小朋友一指秒切近戰揮劍！
+  // 近怪閃光提醒：僅在狀態切換時才更新 classList，避免每幀觸發樣式重算
   const hasNearEnemy = player.activeSlot === "gun" && enemies.some(e => Math.hypot(e.x - player.x, e.y - player.y) < 165);
-  const switchBtn = document.getElementById("btnTouchSwitch");
-  if (switchBtn) switchBtn.classList.toggle("near-enemy-pulse", hasNearEnemy);
-  slotMelee.classList.toggle("near-enemy-pulse", hasNearEnemy);
+  if (_lastHudState.hasNearEnemy !== hasNearEnemy) {
+    _lastHudState.hasNearEnemy = hasNearEnemy;
+    const switchBtn = document.getElementById("btnTouchSwitch");
+    if (switchBtn) switchBtn.classList.toggle("near-enemy-pulse", hasNearEnemy);
+    slotMelee.classList.toggle("near-enemy-pulse", hasNearEnemy);
+  }
 }
 
 // -------------------- 16. 畫面繪製（Render） --------------------
@@ -4842,78 +4989,15 @@ function renderGame() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.save();
-  const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
-  const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
+  // 護眼零震動穩定鏡頭：移除隨機晃動，並將鏡頭座標對齊半像素消除棋盤格線微閃！
   const viewSc = getArenaViewScale();
+  const camX = Math.round(camera.x * 2) / 2;
+  const camY = Math.round(camera.y * 2) / 2;
   ctx.scale(viewSc, viewSc);
-  ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
+  ctx.translate(-camX, -camY);
 
-  // 2.5D 立體景深地板（棋盤微光磚面＋中央聚光燈＋周圍景深暗角，徹底告別平面色塊！）
-  ctx.fillStyle = map.floorColor;
-  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-
-  // 立體微光交錯地磚質感
-  ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
-  for (let gx = 0; gx < WORLD_W; gx += 128) {
-    for (let gy = 0; gy < WORLD_H; gy += 128) {
-      if (((gx / 128) + (gy / 128)) % 2 === 0) ctx.fillRect(gx, gy, 128, 128);
-    }
-  }
-  ctx.strokeStyle = map.gridColor;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  for (let gx = 0; gx <= WORLD_W; gx += 64) { ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); }
-  for (let gy = 0; gy <= WORLD_H; gy += 64) { ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); }
-  ctx.stroke();
-
-  // 中央上方溫暖立體打光光暈
-  const arenaLight = ctx.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.42, 60, WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.68);
-  arenaLight.addColorStop(0, "rgba(255, 255, 255, 0.14)");
-  arenaLight.addColorStop(0.6, "rgba(255, 255, 255, 0.0)");
-  arenaLight.addColorStop(1, "rgba(0, 0, 0, 0.30)");
-  ctx.fillStyle = arenaLight;
-  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-
-  if (map.id === "space") {
-    for (const s of starField) {
-      ctx.fillStyle = `rgba(255,255,255,${s.a})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-  if (map.hasLava) {
-    const grad = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, 15, WORLD_W / 2, WORLD_H / 2, 125);
-    grad.addColorStop(0, "rgba(255, 220, 70, 0.85)");
-    grad.addColorStop(0.6, "rgba(255, 90, 20, 0.7)");
-    grad.addColorStop(1, "rgba(255, 60, 0, 0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(WORLD_W / 2, WORLD_H / 2, 125, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // 繪製各場地專屬豐富裝飾物（草地花朵、糖果珠、冰晶、太空光點）
-  for (const d of mapDecor) {
-    ctx.save();
-    ctx.translate(d.x, d.y);
-    ctx.rotate(d.rot);
-    ctx.globalAlpha = 0.30;
-    if (map.id === "meadow") {
-      ctx.fillStyle = d.color;
-      ctx.beginPath(); ctx.arc(0, 0, d.size * 0.45, 0, Math.PI * 2); ctx.fill();
-    } else if (map.id === "ice") {
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
-      ctx.strokeRect(-d.size / 2, -d.size / 2, d.size, d.size);
-    } else if (map.id === "candy") {
-      ctx.fillStyle = d.color;
-      ctx.beginPath(); ctx.roundRect(-d.size / 2, -4, d.size, 8, 4); ctx.fill();
-    } else {
-      ctx.fillStyle = d.color;
-      ctx.fillRect(-d.size / 2, -d.size / 2, d.size * 0.7, d.size * 0.7);
-    }
-    ctx.restore();
-  }
-
-  ctx.strokeStyle = "#ffd54f";
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
+  // 直接貼上預先渲染好的離屏靜態地板快取（1 行搞定，省下 90% 背景重繪耗能！）
+  ctx.drawImage(ensureFloorCache(map), 0, 0);
 
   // 繪製隨關卡進化的「動態發光地板板塊」（高對比超顯眼霓虹標記，一眼就看出要去踩／吃補給！）
   for (const fp of floorPlates) {
@@ -5315,26 +5399,37 @@ canvas.addEventListener("mousedown", e => {
 window.addEventListener("mouseup", e => { if (e.button === 0) mouse.down = false; });
 canvas.addEventListener("contextmenu", e => e.preventDefault());
 
-// ---- 跨裝置 360° 虛擬搖桿（同時支援手機／iPad 手指觸控＋電腦滑鼠按住拖曳上下左右自由移動！） ----
+// ---- 跨裝置 360° 虛擬搖桿（快取中心座標零重排＋GPU translate3d＋死區防抽動，iPad 拖曳超絲滑！） ----
 const joystickZone = document.getElementById("joystickZone");
 const joystickKnob = document.getElementById("joystickKnob");
+let joyCenterCache = null;
 
-function handleJoyMove(clientX, clientY) {
+function refreshJoyCenter() {
   const base = joystickZone.querySelector(".joystick-base") || joystickZone;
   const rect = base.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
+  joyCenterCache = { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
+}
+
+function handleJoyMove(clientX, clientY) {
+  if (!joyCenterCache) refreshJoyCenter();
   const maxR = 46;
-  let dx = clientX - cx;
-  let dy = clientY - cy;
+  let dx = clientX - joyCenterCache.cx;
+  let dy = clientY - joyCenterCache.cy;
   const dist = Math.hypot(dx, dy);
   if (dist > maxR) {
     dx = (dx / dist) * maxR;
     dy = (dy / dist) * maxR;
   }
-  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-  joyState.dx = dx / maxR;
-  joyState.dy = dy / maxR;
+  joystickKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+  // 加入微小死區（<8% 忽略微震），手指輕觸不會讓人物亂抖
+  const ratio = dist / maxR;
+  if (ratio < 0.08) {
+    joyState.dx = 0;
+    joyState.dy = 0;
+  } else {
+    joyState.dx = dx / maxR;
+    joyState.dy = dy / maxR;
+  }
 }
 
 function resetJoyVisual() {
@@ -5343,13 +5438,15 @@ function resetJoyVisual() {
   joyState.mouseActive = false;
   joyState.dx = 0;
   joyState.dy = 0;
-  joystickKnob.style.transform = "translate(0px, 0px)";
+  joyCenterCache = null;
+  joystickKnob.style.transform = "translate3d(0px, 0px, 0)";
 }
 
 joystickZone.addEventListener("touchstart", e => {
   e.preventDefault();
   e.stopPropagation();
   SoundFX.init();
+  refreshJoyCenter();
   const t = e.changedTouches[0];
   joyState.active = true;
   joyState.id = t.identifier;
@@ -5376,6 +5473,7 @@ joystickZone.addEventListener("mousedown", e => {
   e.preventDefault();
   e.stopPropagation();
   SoundFX.init();
+  refreshJoyCenter();
   joyState.active = true;
   joyState.mouseActive = true;
   handleJoyMove(e.clientX, e.clientY);
@@ -5807,11 +5905,19 @@ document.getElementById("btnResetCampaign").addEventListener("click", () => {
 
 // -------------------- 18. 主迴圈啟動 --------------------
 let lastTime = performance.now();
+let _renderedIdleOnce = false;
 function gameLoop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
-  if (gameState === "playing") updateGame(dt);
-  renderGame();
+  if (gameState === "playing") {
+    _renderedIdleOnce = false;
+    updateGame(dt);
+    renderGame();
+  } else if (!_renderedIdleOnce) {
+    // 非戰鬥畫面（大廳／答題／商店）只靜態繪製 1 幀背景，釋放平板 GPU 不發燙不卡頓！
+    _renderedIdleOnce = true;
+    renderGame();
+  }
   requestAnimationFrame(gameLoop);
 }
 

@@ -623,10 +623,10 @@ function drawHeroModel(ctx, opts) {
   const spec = getSuitSpriteSpec(suitId, hue);
   const heroImg = HERO_SPRITES[spec.key];
 
-  // 角色永遠端正站立！只依瞄準方向平滑左右翻轉，走路輕快彈跳，手上武器跟著瞄準靈活轉動！
+  // 角色永遠端正站立！走路改為柔和輕盈小彈跳（不晃眼），手上武器跟著瞄準靈活轉動！
   const facingLeft = Math.cos(angle) < 0;
-  const bounce = Math.abs(Math.sin(walkAnim)) * 3.8;
-  const tilt = Math.sin(walkAnim) * 0.06;
+  const bounce = Math.abs(Math.sin(walkAnim)) * 2.2;
+  const tilt = Math.sin(walkAnim) * 0.032;
   const wingFlap = Math.sin(nowSec * 7) * 5;
 
   ctx.save();
