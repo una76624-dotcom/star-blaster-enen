@@ -802,11 +802,15 @@ const ctx = canvas.getContext("2d");
 const WORLD_W = 1440;
 const WORLD_H = 960;
 
+// 提前宣告狀態快取變數（避免 resizeCanvas 初次執行時觸發 let TDZ 暫時性死區報錯！）
+let joyCenterCache = null;
+let _renderedIdleOnce = false;
+
 function resizeCanvas() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
-  if (typeof joyCenterCache !== "undefined") joyCenterCache = null;
-  if (typeof _renderedIdleOnce !== "undefined") _renderedIdleOnce = false;
+  joyCenterCache = null;
+  _renderedIdleOnce = false;
 }
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
@@ -1500,7 +1504,7 @@ function buildMapObstacles() {
   const map = getSelectedMap();
   mapClock = 0;
   floorCacheMapId = null; // 切換場地時自動重建離屏地板快取
-  if (typeof _renderedIdleOnce !== "undefined") _renderedIdleOnce = false;
+  _renderedIdleOnce = false;
   activeObstacles = map.obstacles.map(o => {
     const baseCx = o.x * WORLD_W;
     const baseCy = o.y * WORLD_H;
@@ -5402,7 +5406,6 @@ canvas.addEventListener("contextmenu", e => e.preventDefault());
 // ---- 跨裝置 360° 虛擬搖桿（快取中心座標零重排＋GPU translate3d＋死區防抽動，iPad 拖曳超絲滑！） ----
 const joystickZone = document.getElementById("joystickZone");
 const joystickKnob = document.getElementById("joystickKnob");
-let joyCenterCache = null;
 
 function refreshJoyCenter() {
   const base = joystickZone.querySelector(".joystick-base") || joystickZone;
@@ -5905,7 +5908,6 @@ document.getElementById("btnResetCampaign").addEventListener("click", () => {
 
 // -------------------- 18. 主迴圈啟動 --------------------
 let lastTime = performance.now();
-let _renderedIdleOnce = false;
 function gameLoop(now) {
   const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
