@@ -12,9 +12,9 @@
 
 // 當前題庫學期中繼資料（供系統檢查是否到期提醒媽媽更新題庫）
 const QUIZ_TERM_META = {
-  termId: "115-1-final-v3-weakness",              // 本期題庫編號（換版時保留武器與鑰匙，刷新闖關進度）
+  termId: "115-1-final-v4-l9",                    // 本期題庫編號（換版時保留武器與鑰匙，刷新闖關進度）
   gameSeasonTitle: "星際能源解鎖大冒險",          // 顯示給小朋友看的純遊戲賽季名稱（不出現學校考試字樣！）
-  parentScopeLabel: "二橋國小一上・實戰錯題特訓版（聽寫8頁＋1-2課考卷＋時鐘＋英SKOWT）", // 僅於家長控制台顯示
+  parentScopeLabel: "二橋國小一上＋美語L9特訓版（聽寫8頁＋1-2課考卷＋時鐘＋L9 Vv Ww Xx）", // 僅於家長控制台顯示
   nextReviewDate: "2027-02-18",                   // 下次滾動更新提醒日（一下開學滿一週，避開春節連假）
   parentPin: "6570",                              // 家長解鎖／管理密碼（給媽媽延長時間或重設今日時數用）
   dailyLimitSeconds: 600                          // 每日預設遊玩上限：600 秒（10 分鐘）
@@ -541,7 +541,7 @@ const ENEN_WEAKNESS_DRILL_BANK = [
     hint: "一天是從「上午 → 中午 → 下午」照順序排的，上午 7 點最早喔！"
   },
 
-  // -------------------- E. 英語聯絡簿（2026/12/30 Write S K O W T 必練 5 字母！） --------------------
+  // -------------------- E. 英語聯絡簿（Write S K O W T ＋ TS Lesson 9 Vv/Ww/Xx 單字句型與 P.54 聽辨！） --------------------
   {
     id: "d_en_S",
     subject: "英語",
@@ -585,14 +585,14 @@ const ENEN_WEAKNESS_DRILL_BANK = [
     id: "d_en_W",
     subject: "英語",
     cat: "en_vocab",
-    tag: "🌍 字母特訓",
+    tag: "🌍 L9 單字",
     mode: "listen",
-    prompt: "🎧 聽發音挑對的英文單字（字母 W）！",
-    speech: "W, watch, watch",
+    prompt: "🎧 聽發音挑出 L9 單字（Ww）！",
+    speech: "W, w, watch, watch",
     speechLang: "en-US",
-    options: ["⌚ watch", "🐯 tiger", "🔑 key", "☀️ sun"],
+    options: ["⌚ watch", "🐋 whale", "🐺 wolf", "💧 water"],
     answer: 0,
-    hint: "W is for watch！戴在手上的手錶！"
+    hint: "W, w, watch！戴在手腕上看時間的手錶！"
   },
   {
     id: "d_en_T",
@@ -606,6 +606,162 @@ const ENEN_WEAKNESS_DRILL_BANK = [
     options: ["🐯 tiger", "⌚ watch", "🐙 octopus", "🔑 key"],
     answer: 0,
     hint: "T is for tiger！帥氣的小老虎！"
+  },
+  {
+    id: "d_l9_vacuum",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 韻文",
+    mode: "listen",
+    prompt: "🎧 聽 L9 韻文：「V, v, ______. Clean! Clean!」是哪個單字？",
+    speech: "V, v, vacuum. Clean! Clean!",
+    speechLang: "en-US",
+    options: ["🧹 vacuum", "💧 water", "🪓 ax", "📦 box"],
+    answer: 0,
+    hint: "課本 P.49 韻文：V, v, vacuum（吸塵器）. Clean! Clean!"
+  },
+  {
+    id: "d_l9_water",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 韻文",
+    mode: "listen",
+    prompt: "🎧 聽 L9 韻文：「W, w, ______. Flow! Flow!」是哪個單字？",
+    speech: "W, w, water. Flow! Flow!",
+    speechLang: "en-US",
+    options: ["💧 water", "🧹 vacuum", "🚐 van", "🦊 fox"],
+    answer: 0,
+    hint: "課本 P.49 韻文：W, w, water（水）. Flow! Flow!"
+  },
+  {
+    id: "d_l9_ax_end",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 韻文",
+    mode: "listen",
+    prompt: "🎧 聽 L9 韻文：「Ax ends in __! Chop! Chop!」ax 的結尾是哪個字母？",
+    speech: "Ax ends in X! Chop! Chop!",
+    speechLang: "en-US",
+    options: ["X", "V", "W", "S"],
+    answer: 0,
+    hint: "課本 P.49：ax（斧頭）的尾巴結尾字母是 X（/ks/ 的音）喔！"
+  },
+  {
+    id: "d_l9_vampire",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 單字",
+    mode: "listen",
+    prompt: "🎧 聽發音挑出 L9 單字（Vv）！",
+    speech: "vampire, vampire",
+    speechLang: "en-US",
+    options: ["🧛 vampire", "💐 vase", "🚐 van", "🐺 wolf"],
+    answer: 0,
+    hint: "V, v, vampire！披著黑色披風的小吸血鬼！"
+  },
+  {
+    id: "d_l9_vase",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 單字",
+    mode: "listen",
+    prompt: "🎧 聽發音挑出 L9 單字（Vv）！",
+    speech: "vase, vase",
+    speechLang: "en-US",
+    options: ["💐 vase", "🧛 vampire", "🚐 van", "⌚ watch"],
+    answer: 0,
+    hint: "V, v, vase！用來插滿漂亮花朵的花瓶！"
+  },
+  {
+    id: "d_l9_van",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 單字",
+    mode: "listen",
+    prompt: "🎧 聽發音挑出 L9 單字（Vv）！",
+    speech: "van, van",
+    speechLang: "en-US",
+    options: ["🚐 van", "💐 vase", "🐋 whale", "📦 box"],
+    answer: 0,
+    hint: "V, v, van！課本裡那台黃色的廂型車！"
+  },
+  {
+    id: "d_l9_whale",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 單字",
+    mode: "listen",
+    prompt: "🎧 聽發音挑出 L9 單字（Ww）！",
+    speech: "whale, whale",
+    speechLang: "en-US",
+    options: ["🐋 whale", "🐺 wolf", "⌚ watch", "🦊 fox"],
+    answer: 0,
+    hint: "W, w, whale！在大海裡游的超大隻鯨魚！"
+  },
+  {
+    id: "d_l9_wolf",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 單字",
+    mode: "listen",
+    prompt: "🎧 聽發音挑出 L9 單字（Ww）！",
+    speech: "wolf, wolf",
+    speechLang: "en-US",
+    options: ["🐺 wolf", "🦊 fox", "🐋 whale", "🧛 vampire"],
+    answer: 0,
+    hint: "W, w, wolf！在森林裡嗷嗚叫的大野狼！"
+  },
+  {
+    id: "d_l9_fox",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 單字",
+    mode: "listen",
+    prompt: "🎧 聽發音挑出 L9 結尾是 X 的單字！",
+    speech: "fox, fox",
+    speechLang: "en-US",
+    options: ["🦊 fox", "📦 box", "🪓 ax", "🐺 wolf"],
+    answer: 0,
+    hint: "fox（狐狸）最後一個字母是 X，發出 /ks/ 的音喔！"
+  },
+  {
+    id: "d_l9_box",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 單字",
+    mode: "listen",
+    prompt: "🎧 聽發音挑出 L9 結尾是 X 的單字！",
+    speech: "box, box",
+    speechLang: "en-US",
+    options: ["📦 box", "🦊 fox", "🪓 ax", "🚐 van"],
+    answer: 0,
+    hint: "box（紙箱／盒子）結尾也是字母 X 喔！"
+  },
+  {
+    id: "d_l9_vw_circle",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 L9 聽辨",
+    mode: "listen",
+    prompt: "🎧 聽單字挑開頭字母：vase（花瓶）開頭是哪個字母？",
+    speech: "vase, vase",
+    speechLang: "en-US",
+    options: ["V", "W", "X", "S"],
+    answer: 0,
+    hint: "唸 vase 時上排牙齒輕咬下嘴唇發出 /v/，是字母 V 喔！"
+  },
+  {
+    id: "d_l9_p54_d",
+    subject: "英語",
+    cat: "en_vocab",
+    tag: "🌍 P.54 錯題",
+    mode: "listen",
+    prompt: "🎧 仔細聽字母發音，挑出正確的小寫字母（P.54 練習）！",
+    speech: "D, d, dog, d",
+    speechLang: "en-US",
+    options: ["d", "f", "p", "g"],
+    answer: 0,
+    hint: "唸 D /d/ 的音！小寫 d 的圓肚子朝左邊，別跟 f 或 p 搞混喔！"
   }
 ];
 
@@ -1050,14 +1206,14 @@ const CAMPAIGN_STAGES = [
       {
         id: "q30",
         subject: "英語",
-        tag: "🌍 星際暗號",
-        mode: "text",
-        prompt: "大寫字母「K」的小寫是哪一個？",
-        speech: "K",
+        tag: "🌍 L9 星際暗號",
+        mode: "listen",
+        prompt: "🎧 聽 L9 韻文：「V, v, ______. Clean! Clean!」挑出對的單字！",
+        speech: "V, v, vacuum. Clean! Clean!",
         speechLang: "en-US",
-        options: ["h", "k", "t", "w"],
+        options: ["💧 water", "🧹 vacuum", "🪓 ax", "🦊 fox"],
         answer: 1,
-        hint: "小寫 k 跟大寫 K 長得很像，只是右邊兩筆比較矮喔！"
+        hint: "V, v, vacuum（吸塵器）. Clean! Clean!"
       }
     ]
   },
@@ -1125,14 +1281,14 @@ const CAMPAIGN_STAGES = [
       {
         id: "q35",
         subject: "英語",
-        tag: "🌍 星際暗號",
-        mode: "text",
-        prompt: "大寫字母「W」的小寫是哪一個？",
-        speech: "W",
+        tag: "🌍 L9 星際暗號",
+        mode: "listen",
+        prompt: "🎧 聽 L9 單字發音，挑出正確的單字！",
+        speech: "wolf, wolf",
         speechLang: "en-US",
-        options: ["m", "w", "u", "v"],
+        options: ["🦊 fox", "🐺 wolf", "🐋 whale", "💐 vase"],
         answer: 1,
-        hint: "小寫 w 是兩個尖角朝下，跟倒過來的 m 不一樣喔！"
+        hint: "W, w, wolf！森林裡的大野狼！"
       }
     ]
   },
@@ -1200,14 +1356,14 @@ const CAMPAIGN_STAGES = [
       {
         id: "q40",
         subject: "英語",
-        tag: "🌍 星際暗號",
-        mode: "text",
-        prompt: "大寫字母「T」的小寫是哪一個？",
-        speech: "T",
+        tag: "🌍 L9 星際暗號",
+        mode: "listen",
+        prompt: "🎧 聽 L9 韻文：「Ax ends in __! Chop! Chop!」結尾是哪個字母？",
+        speech: "Ax ends in X! Chop! Chop!",
         speechLang: "en-US",
-        options: ["t", "f", "l", "i"],
+        options: ["X", "V", "W", "S"],
         answer: 0,
-        hint: "小寫 t 像一個十字架，底端微微向右彎喔！"
+        hint: "ax（斧頭）的結尾字母是 X 喔！"
       }
     ]
   },
@@ -1275,14 +1431,14 @@ const CAMPAIGN_STAGES = [
       {
         id: "q45",
         subject: "英語",
-        tag: "🌍 星際暗號",
-        mode: "text",
-        prompt: "大寫字母「S」的小寫是哪一個？",
-        speech: "S",
+        tag: "🌍 L9 星際暗號",
+        mode: "listen",
+        prompt: "🎧 聽發音挑出 L9 單字（結尾是 X）！",
+        speech: "fox, fox",
         speechLang: "en-US",
-        options: ["c", "z", "s", "o"],
+        options: ["📦 box", "🪓 ax", "🦊 fox", "🚐 van"],
         answer: 2,
-        hint: "小寫 s 跟大寫 S 長得一模一樣，只是個子比較小喔！"
+        hint: "fox（狐狸）最後一個字母是 X 喔！"
       }
     ]
   },

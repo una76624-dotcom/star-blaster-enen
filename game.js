@@ -3402,51 +3402,153 @@ const WeaknessEngine = {
     return null;
   },
 
-  // 專為「⚡ 密碼特訓」組裝 5 題恩恩實戰錯題（優先挑曾錯＞未練過＞僅對 1 次，且自動洗牌選項！）
+  // 判斷某題對恩恩目前而言屬於「簡單暖身信心題」還是「困難弱點加強題」
+  isHardForEnen(q) {
+    if (!q) return false;
+    const id = q.originId || q.id || "";
+    const mistakes = saveData.mistakeByQ || {};
+    const mastery = saveData.drillMastery || {};
+    // 1. 遊戲裡曾經答錯過且尚未消除 → 一律算困難弱點題
+    if (mistakes[id] > 0) return true;
+    // 2. 實戰錯題庫裡的題目：除了數學時鐘（他原本全對當信心題）與已攻克(>=2)的題外，皆屬困難加強題！
+    if (String(id).startsWith("d_")) {
+      if ((mastery[id] || 0) >= 2) return false;
+      if (q.cat === "math_clock") return false;
+      return true;
+    }
+    // 3. 主線題庫中：國語考卷錯題／聽寫紅圈字／注音／L9 英語算偏難；基礎數學加減／比大小／整點時鐘算簡單暖身！
+    const cat = this.classify(q);
+    if (cat === "zh_exam" || cat === "zh_zhuyin") return true;
+    if (q.tag && (q.tag.includes("L9") || q.tag.includes("特訓") || q.tag.includes("突破") || q.tag.includes("錯字"))) return true;
+    if (q.subject === "國語" && q.mode === "listen") return true;
+    return false;
+  },
+
+  // 取得簡單信心暖身題池（恩恩最拿手的基礎加減、比大小、整點／半點看時鐘，以及已攻克的熟練題！）
+  getEasyConfidencePool(excludeIds = new Set()) {
+    const mastery = saveData.drillMastery || {};
+    const mistakes = saveData.mistakeByQ || {};
+    const pool = [];
+    for (const q of this.getAllQuestions()) {
+      if (excludeIds.has(q.id)) continue;
+      if (mistakes[q.id] > 0) continue;
+      const cat = this.classify(q);
+      const isMasteredDrill = String(q.id).startsWith("d_") && (mastery[q.id] || 0) >= 2;
+      const isStrongMath = q.subject === "數學" && (cat === "math_add" || cat === "math_sub" || cat === "math_num30" || cat === "math_clock");
+      const isEasyEn = q.id === "q50" || q.id === "d_en_S" || q.id === "d_en_K";
+      if (isMasteredDrill || isStrongMath || isEasyEn) {
+        pool.push(q);
+      }
+    }
+    // 隨機打散讓每次暖身題都新鮮有趣
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    return pool;
+  },
+
+  // 將 2 題簡單暖身題 ＋ 3 題困難弱點題交錯排成黃金節奏：[簡單1 → 困難1 → 簡單2 → 困難2 → 困難3]
+  interleaveEasyAndHard(easyList, hardList) {
+    const out = [];
+    const e = easyList.slice();
+    const h = hardList.slice();
+    const pattern = ["E", "H", "E", "H", "H"];
+    for (const slot of pattern) {
+      if (slot === "E" && e.length > 0) out.push(e.shift());
+      else if (slot === "H" && h.length > 0) out.push(h.shift());
+      else if (e.length > 0) out.push(e.shift());
+      else if (h.length > 0) out.push(h.shift());
+    }
+    return out;
+  },
+
+  // 專為「⚡ 密碼特訓」組裝 5 題：嚴格採【2 題簡單信心暖身 ＋ 3 題困難弱點】交錯穿插，不讓恩恩連卡關挫敗！
   buildDrillSet(count = 5) {
     const bank = this.getDrillBank();
     if (!bank.length) return this.buildAdaptiveSet(1);
     const mastery = saveData.drillMastery || {};
     const mistakes = saveData.mistakeByQ || {};
 
-    // 依優先級排序（同優先級內隨機微調，讓每次刷題都新鮮不重複！）
-    const scored = bank.map(q => {
-      const mCnt = mastery[q.id] || 0;
-      const wCnt = mistakes[q.id] || 0;
-      // 權重：曾經在遊戲裡又答錯的最高(+100)，完全沒練過的(+50)，只對 1 次的(+25)，已攻克隨機複習(+0)
-      const basePriority = (wCnt > 0 ? 100 + wCnt * 10 : 0) + (mCnt === 0 ? 50 : (mCnt === 1 ? 25 : 0));
-      return { q, score: basePriority + Math.random() * 18 };
-    }).sort((a, b) => b.score - a.score);
+    // 1. 先挑 3 題困難弱點題（涵蓋國語聽寫紅圈、國語考卷觀念、美語 TEAMMS L9，優先曾錯＞未練過＞僅對 1 次）
+    const hardScored = bank
+      .filter(q => q.cat !== "math_clock")
+      .map(q => {
+        const mCnt = mastery[q.id] || 0;
+        const wCnt = mistakes[q.id] || 0;
+        const basePriority = (wCnt > 0 ? 100 + wCnt * 10 : 0) + (mCnt === 0 ? 50 : (mCnt === 1 ? 25 : 0));
+        return { q, score: basePriority + Math.random() * 20 };
+      })
+      .sort((a, b) => b.score - a.score);
 
-    // 盡量在同一組 5 題中涵蓋國語聽寫／考卷／時鐘或英語，保持多元不枯燥
-    const picked = [];
+    const hardPicked = [];
     const usedIds = new Set();
-    const wantCats = ["zh_char", "zh_exam", "zh_zhuyin", "math_clock", "en_vocab"];
-    for (const wc of wantCats) {
-      if (picked.length >= count) break;
-      const found = scored.find(item => !usedIds.has(item.q.id) && this.classify(item.q) === wc);
+    // 優先各挑 1 題：國語聽寫／注音 ＋ 國語考卷觀念 ＋ 美語 L9，讓 3 題困難題型多元不枯燥！
+    const hardBuckets = [
+      item => item.q.cat === "zh_char" || item.q.cat === "zh_zhuyin",
+      item => item.q.cat === "zh_exam",
+      item => item.q.cat === "en_vocab"
+    ];
+    for (const matchFn of hardBuckets) {
+      if (hardPicked.length >= 3) break;
+      const found = hardScored.find(item => !usedIds.has(item.q.id) && matchFn(item));
       if (found) {
         usedIds.add(found.q.id);
-        picked.push(found.q);
+        hardPicked.push({
+          ...this.shuffleOptions(found.q),
+          originId: found.q.id,
+          cat: this.classify(found.q),
+          isReinforce: true
+        });
       }
     }
-    for (const item of scored) {
-      if (picked.length >= count) break;
+    for (const item of hardScored) {
+      if (hardPicked.length >= 3) break;
       if (!usedIds.has(item.q.id)) {
         usedIds.add(item.q.id);
-        picked.push(item.q);
+        hardPicked.push({
+          ...this.shuffleOptions(item.q),
+          originId: item.q.id,
+          cat: this.classify(item.q),
+          isReinforce: true
+        });
       }
     }
 
-    return picked.map(q => ({
-      ...this.shuffleOptions(q),
-      originId: q.id,
-      cat: this.classify(q),
-      isReinforce: true
-    }));
+    // 2. 再挑 2 題簡單信心暖身題（例如基礎加減、整點半點可愛時鐘、或恩恩已經攻克的題，幫助建立成就感！）
+    const easyPool = this.getEasyConfidencePool(usedIds);
+    const easyPicked = [];
+    // 盡量讓 2 題簡單題不同類型（例如 1 題可愛時鐘 ＋ 1 題加減或熟練題）
+    const clockEasy = easyPool.find(q => this.classify(q) === "math_clock");
+    if (clockEasy) {
+      usedIds.add(clockEasy.id);
+      easyPicked.push({
+        ...this.shuffleOptions(clockEasy),
+        originId: clockEasy.id,
+        cat: this.classify(clockEasy),
+        tag: "🌟 暖身暖手",
+        isReinforce: false
+      });
+    }
+    for (const eq of easyPool) {
+      if (easyPicked.length >= Math.max(0, count - hardPicked.length)) break;
+      if (!usedIds.has(eq.id)) {
+        usedIds.add(eq.id);
+        easyPicked.push({
+          ...this.shuffleOptions(eq),
+          originId: eq.id,
+          cat: this.classify(eq),
+          tag: "🌟 暖身暖手",
+          isReinforce: false
+        });
+      }
+    }
+
+    // 3. 照「簡單1 → 困難1 → 簡單2 → 困難2 → 困難3」黃金交錯排隊！
+    return this.interleaveEasyAndHard(easyPicked, hardPicked);
   },
 
-  // 依據歷史錯題與恩恩真實作業弱點庫，智慧組裝本大關 5 題（3 題本關主線 ＋ 2 題恩恩專屬弱點特訓！）
+  // 依據歷史錯題與恩恩真實作業弱點庫，智慧組裝本大關 5 題，並自動排成「2 簡單 ＋ 3 困難」交錯穿插！
   buildAdaptiveSet(stageNum) {
     const cfg = CAMPAIGN_STAGES[Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1))];
     const baseQs = cfg.questions.map(q => ({ ...this.shuffleOptions(q), originId: q.id, cat: this.classify(q), isReinforce: false }));
@@ -3461,12 +3563,12 @@ const WeaknessEngine = {
     const allQs = this.getAllQuestions();
     const drillBank = this.getDrillBank();
     const mastery = saveData.drillMastery || {};
-    const unmasteredDrills = drillBank.filter(dq => (mastery[dq.id] || 0) < 2);
+    const unmasteredDrills = drillBank.filter(dq => (mastery[dq.id] || 0) < 2 && dq.cat !== "math_clock");
 
     const usedIds = new Set(baseQs.slice(0, 3).map(q => q.id));
     const result = baseQs.slice();
 
-    // 加強位 1（第 4 題）：優先派出「遊戲曾答錯的題」；若目前還沒答錯，改派恩恩作業／考卷尚未攻克的實戰錯題！
+    // 加強位 1（索引 3）：優先派出「遊戲曾答錯的題」；否則派 1 題恩恩真實作業／考卷／L9 尚未攻克的弱點題！
     const comebackEntry = wrongQEntries.find(([qid]) => !usedIds.has(qid));
     if (comebackEntry) {
       const orig = allQs.find(q => q.id === comebackEntry[0]);
@@ -3488,7 +3590,7 @@ const WeaknessEngine = {
       }
     }
 
-    // 加強位 2（第 5 題）：若某弱點累計錯 >= 2 次就派同類特訓；否則在未攻克實戰錯題池中再補 1 題（保留本關英語或補抽國語考卷題）
+    // 加強位 2（索引 4）：若某弱點累計錯 >= 2 次就派同類特訓；否則偶數大關補 1 題實戰弱點、奇數大關保留本關英語
     const topCatEntry = wrongCatEntries[0];
     if (topCatEntry && (topCatEntry[1] >= 2 || wrongQEntries.length >= 2)) {
       const weakCat = topCatEntry[0];
@@ -3506,16 +3608,30 @@ const WeaknessEngine = {
         result[4] = drillQ;
       }
     } else if (unmasteredDrills.length > 0 && stageNum % 2 === 0) {
-      // 偶數大關再多插 1 題考卷或聽寫實戰題，奇數大關保留本關第 5 題英語 SKOWT 練習！
-      const examPool = unmasteredDrills.filter(dq => !usedIds.has(dq.id) && (dq.cat === "zh_exam" || dq.cat === "zh_char" || dq.cat === "zh_zhuyin"));
-      if (examPool.length > 0) {
-        const pick = examPool[Math.floor(Math.random() * examPool.length)];
+      const pool = unmasteredDrills.filter(dq => !usedIds.has(dq.id));
+      if (pool.length > 0) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
         result[4] = { ...this.shuffleOptions(pick), originId: pick.id, cat: this.classify(pick), tag: "⚡ 弱點突破", isReinforce: true };
         usedIds.add(pick.id);
       }
     }
 
-    return result;
+    // 依慈的貼心要求：將本組 5 題分成簡單暖身與困難挑戰，平衡成「2 簡單 ＋ 3 困難」交錯出現！
+    let easyGroup = result.filter(q => !this.isHardForEnen(q));
+    let hardGroup = result.filter(q => this.isHardForEnen(q));
+
+    // 若超過 3 題太難（例如 4～5 題全是難題），自動把多出來的換成 1～2 題簡單暖身題讓恩恩有成就感！
+    if (easyGroup.length < 2) {
+      const curIds = new Set(result.map(q => q.originId || q.id));
+      const extras = this.getEasyConfidencePool(curIds);
+      while (easyGroup.length < 2 && hardGroup.length > 3 && extras.length > 0) {
+        hardGroup.pop();
+        const eq = extras.shift();
+        easyGroup.push({ ...this.shuffleOptions(eq), originId: eq.id, cat: this.classify(eq), tag: "🌟 暖身暖手", isReinforce: false });
+      }
+    }
+
+    return this.interleaveEasyAndHard(easyGroup, hardGroup);
   },
 
   // 給家長控制台顯示的實戰錯題特訓攻克進度
