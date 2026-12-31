@@ -731,6 +731,9 @@ let saveData = {
   mistakeByQ: {},                // 錯題記憶本（紀錄曾經答錯的題號與次數，供後續關卡捲土重來加強練習！）
   mistakeByCat: {},              // 弱點題型雷達（紀錄常錯的國／數／英細分題型，自動往弱點多出衍生題！）
   drillMastery: {},              // 恩恩實戰錯題庫攻克紀錄（每題一次答對累積滿 2 次即標記已攻克！）
+  adaptiveTier: 0,               // 動態難度檔位（0=正常暖身、1=輕度延伸、2=進階延伸、3=高階挑戰；目標維持每輪首答 3～4 題）
+  recentRoundScores: [],         // 紀錄最近 6 輪 5 題測驗的「首次答對題數」（0～5），作為動態升／降檔依據
+  recentAskedIds: [],            // 紀錄最近出過的題目 ID（最多 25 題），確保同題型延伸換新內容不重覆
   // 《吸血鬼倖存者》式 6 把常駐進化武器等級（0 = 未解鎖，1 以上同時並存自動齊發並持續進化！）
   evoWeapons: { marble: 1, orbs: 0, lightning: 0, missile: 0, meteor: 0, laser: 0 },
   heroBonusSpd: 0                // 升級額外加速加成
@@ -1009,6 +1012,9 @@ function loadSave() {
       if (!saveData.mistakeByQ || typeof saveData.mistakeByQ !== "object") saveData.mistakeByQ = {};
       if (!saveData.mistakeByCat || typeof saveData.mistakeByCat !== "object") saveData.mistakeByCat = {};
       if (!saveData.drillMastery || typeof saveData.drillMastery !== "object") saveData.drillMastery = {};
+      if (typeof saveData.adaptiveTier !== "number" || saveData.adaptiveTier < 0 || saveData.adaptiveTier > 3) saveData.adaptiveTier = 0;
+      if (!Array.isArray(saveData.recentRoundScores)) saveData.recentRoundScores = [];
+      if (!Array.isArray(saveData.recentAskedIds)) saveData.recentAskedIds = [];
       if (typeof saveData.heroBonusSpd !== "number") saveData.heroBonusSpd = 0;
       ensureEvoWeaponsDefaults();
       if (!saveData.campaignWave || saveData.campaignWave < 1 || saveData.campaignWave > 50) saveData.campaignWave = 1;
@@ -3623,20 +3629,27 @@ const WeaknessEngine = {
       : [];
   },
 
+  // 取得同題型延伸類似題庫（當答對率偏高時，依現有題型提供全新類似內容！）
+  getExtendedSimilarBank() {
+    return (typeof ENEN_EXTENDED_SIMILAR_BANK !== "undefined" && Array.isArray(ENEN_EXTENDED_SIMILAR_BANK))
+      ? ENEN_EXTENDED_SIMILAR_BANK
+      : [];
+  },
+
   // 自動辨識每一題所屬的一年級細分能力類別
   classify(q) {
     if (!q) return "math_add";
     if (q.cat && WEAKNESS_CAT_LABELS[q.cat]) return q.cat;
     const p = q.prompt || "";
     if (q.subject === "數學") {
-      if (/時鐘|短針|長針|幾點|上午|中午|下午|最早|最後/.test(p) || q.clock) return "math_clock";
-      if (/十|順序|往後|最大|最小/.test(p)) return "math_num30";
-      if (/-|還剩|吃掉|花掉|送/.test(p)) return "math_sub";
+      if (/時鐘|短針|長針|幾點|上午|中午|下午|最早|最後|小時/.test(p) || q.clock) return "math_clock";
+      if (/十|順序|往後|最大|最小|一數|倒著/.test(p)) return "math_num30";
+      if (/-|還剩|吃掉|花掉|送|多幾|前面有/.test(p)) return "math_sub";
       return "math_add";
     }
     if (q.subject === "國語") {
       if (/注音/.test(p)) return "zh_zhuyin";
-      if (/改錯字|疑問|不應該|不能|故事|照樣|順序|動作|課文/.test(p)) return "zh_exam";
+      if (/改錯字|疑問|不應該|不能|故事|照樣|順序|動作|課文|讚美|括號/.test(p)) return "zh_exam";
       if (/幾筆|最後一筆|橫畫|相反詞/.test(p)) return "zh_stroke";
       return "zh_char";
     }
@@ -3657,13 +3670,43 @@ const WeaknessEngine = {
     };
   },
 
-  // 取得全體題庫（主線 50 題 ＋ 恩恩專屬實戰錯題特訓庫）
+  // 同輪答錯複習專用洗牌：100% 強制將正確答案切換到與 avoidIdx 不同的按鈕位置！
+  // 例如原本答案在第 2 個（index 1），複習重出時必定換到第 1、3 或 4 個（index 0/2/3），徹底杜絕背位置！
+  shuffleOptionsAvoidIndex(q, avoidIdx) {
+    if (!q || !Array.isArray(q.options) || q.options.length <= 1) return { ...q };
+    const pairs = q.options.map((text, idx) => ({ text, isAns: idx === q.answer }));
+    // 先把全部選項完整洗牌，連干擾項的排列也一併更新
+    for (let i = pairs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pairs[i]; pairs[i] = pairs[j]; pairs[j] = tmp;
+    }
+    // 檢查新的正確答案是否碰巧又落在原位置 avoidIdx；若是，強制與其他隨機位置交換！
+    const newAnsIdx = pairs.findIndex(p => p.isAns);
+    if (typeof avoidIdx === "number" && avoidIdx >= 0 && avoidIdx < pairs.length && newAnsIdx === avoidIdx) {
+      const otherIndices = [];
+      for (let i = 0; i < pairs.length; i++) {
+        if (i !== avoidIdx) otherIndices.push(i);
+      }
+      const swapTarget = otherIndices[Math.floor(Math.random() * otherIndices.length)];
+      const tmp = pairs[newAnsIdx];
+      pairs[newAnsIdx] = pairs[swapTarget];
+      pairs[swapTarget] = tmp;
+    }
+    return {
+      ...q,
+      options: pairs.map(p => p.text),
+      answer: pairs.findIndex(p => p.isAns)
+    };
+  },
+
+  // 取得全體題庫（主線 50 題 ＋ 恩恩實戰錯題特訓庫 ＋ 同題型延伸類似題庫）
   getAllQuestions() {
     const out = [];
     for (const st of CAMPAIGN_STAGES) {
       for (const q of st.questions) out.push(q);
     }
     for (const dq of this.getDrillBank()) out.push(dq);
+    for (const sq of this.getExtendedSimilarBank()) out.push(sq);
     return out;
   },
 
@@ -3709,8 +3752,121 @@ const WeaknessEngine = {
     if (changed) persistSave();
   },
 
-  // 針對常錯的數學細項，即時生出「一年級新變化衍生題」，舉一反三不背答案！
-  generateMathTwin(cat) {
+  // 記錄每一輪（5 題）的「首次答對題數」並動態調整難度檔位（目標維持每輪首答 3～4 題、避免一直全對！）
+  recordRoundPerformance(firstTryCorrect, roundQuestions = []) {
+    if (!Array.isArray(saveData.recentRoundScores)) saveData.recentRoundScores = [];
+    if (!Array.isArray(saveData.recentAskedIds)) saveData.recentAskedIds = [];
+    if (typeof saveData.adaptiveTier !== "number") saveData.adaptiveTier = 0;
+
+    // 1. 記錄本輪出過的題目 ID（保留最新 25 筆），下一輪優先避開、換全新類似內容！
+    for (const q of roundQuestions) {
+      const qid = q && (q.originId || q.id);
+      if (qid && !String(qid).startsWith("twin_")) {
+        saveData.recentAskedIds = saveData.recentAskedIds.filter(id => id !== qid);
+        saveData.recentAskedIds.push(qid);
+      }
+    }
+    if (saveData.recentAskedIds.length > 25) {
+      saveData.recentAskedIds = saveData.recentAskedIds.slice(-25);
+    }
+
+    // 2. 依「本輪首次答對題數（0～5）」自動升／降動態挑戰檔位
+    const clampedScore = Math.max(0, Math.min(5, Number(firstTryCorrect) || 0));
+    const prevScore = saveData.recentRoundScores.length > 0
+      ? saveData.recentRoundScores[saveData.recentRoundScores.length - 1]
+      : null;
+
+    saveData.recentRoundScores.push(clampedScore);
+    if (saveData.recentRoundScores.length > 6) {
+      saveData.recentRoundScores = saveData.recentRoundScores.slice(-6);
+    }
+
+    let tier = saveData.adaptiveTier;
+    if (clampedScore >= 5) {
+      // 本輪 5/5 全對 → 立刻升檔換更多同題型全新進階類似題；若連兩輪全對則直接跳升至少 Lv.2！
+      tier = Math.min(3, tier + 1);
+      if (prevScore !== null && prevScore >= 5) {
+        tier = Math.max(2, tier);
+      }
+    } else if (clampedScore === 4) {
+      // 本輪答對 4 題：若上一輪也 >= 4 題（持續高於 4 題區間）就微升一檔；否則落在 3～4 題黃金區維持不變！
+      if (prevScore !== null && prevScore >= 4) {
+        tier = Math.min(3, tier + 1);
+      }
+    } else if (clampedScore <= 2) {
+      // 本輪答對 <= 2 題偏難 → 立刻降檔補回暖身信心題，拉回 3～4 題成就感區間！
+      tier = Math.max(0, tier - 1);
+    }
+    // clampedScore === 3 為黃金甜蜜區，維持當前 tier！
+
+    saveData.adaptiveTier = tier;
+    persistSave();
+  },
+
+  // 依照指定題型 cat 挑選一題「全新不同內容的類似延伸題」（依動態檔位 tier 調整深度！）
+  pickSimilarNewQuestion(cat, usedIds = new Set(), tier = 1) {
+    const recentSet = new Set(saveData.recentAskedIds || []);
+    const simBank = this.getExtendedSimilarBank();
+    const isMathCat = cat === "math_add" || cat === "math_sub" || cat === "math_num30" || cat === "math_clock";
+
+    // 篩選同題型的延伸類似題（優先沒重複、且近期 25 題內沒出過的新內容！）
+    const freshSim = simBank.filter(q => this.classify(q) === cat && !usedIds.has(q.id) && !recentSet.has(q.id));
+    const fallbackSim = simBank.filter(q => this.classify(q) === cat && !usedIds.has(q.id));
+
+    // 數學四類：動態生成器與精選延伸應用題 50/50 搭配，確保題目永遠有新鮮感且符合當前難度！
+    if (isMathCat && (freshSim.length === 0 || Math.random() < 0.55)) {
+      const twin = this.generateMathTwin(cat, tier);
+      if (twin) return twin;
+    }
+
+    if (freshSim.length > 0) {
+      const pick = freshSim[Math.floor(Math.random() * freshSim.length)];
+      return {
+        ...this.shuffleOptions(pick),
+        originId: pick.id,
+        cat: this.classify(pick),
+        isReinforce: true,
+        isExtendedSimilar: true
+      };
+    }
+
+    if (fallbackSim.length > 0) {
+      // 優先挑距離上次出題最久的那一題
+      const recentList = saveData.recentAskedIds || [];
+      const sorted = fallbackSim.slice().sort((a, b) => {
+        const ia = recentList.indexOf(a.id);
+        const ib = recentList.indexOf(b.id);
+        return (ia === -1 ? -1 : ia) - (ib === -1 ? -1 : ib);
+      });
+      const pick = sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
+      return {
+        ...this.shuffleOptions(pick),
+        originId: pick.id,
+        cat: this.classify(pick),
+        isReinforce: true,
+        isExtendedSimilar: true
+      };
+    }
+
+    // 保底：若該題型無專屬延伸庫，從全題庫找同題型但近期未出過的題目
+    const allSameCat = this.getAllQuestions().filter(q => this.classify(q) === cat && !usedIds.has(q.id));
+    const freshOther = allSameCat.filter(q => !recentSet.has(q.id));
+    const pool = freshOther.length > 0 ? freshOther : allSameCat;
+    if (pool.length > 0) {
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      return {
+        ...this.shuffleOptions(pick),
+        originId: pick.id,
+        cat: this.classify(pick),
+        isReinforce: true,
+        isExtendedSimilar: true
+      };
+    }
+    return null;
+  },
+
+  // 針對數學細項即時生出「一年級新變化衍生題」，依動態檔位 tier 自動微調思考深度，舉一反三不背答案！
+  generateMathTwin(cat, tier = 0) {
     const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
     const makeUniqueOpts = (ans, minVal, maxVal, suffix = "") => {
       let lo = Math.min(minVal, ans);
@@ -3735,13 +3891,46 @@ const WeaknessEngine = {
     };
 
     if (cat === "math_add") {
+      // 當動態檔位 tier >= 1 時，引入「11～18 進位加法」與「缺項填空」讓恩恩多動一步腦！
+      if (tier >= 1) {
+        const roll = Math.random();
+        if (roll < 0.5) {
+          // 進位加法（例如 7 + 6 = 13、8 + 5 = 13、9 + 6 = 15）
+          const a = rand(6, 9);
+          const b = rand(Math.max(3, 11 - a), 9);
+          const ans = a + b;
+          const opt = makeUniqueOpts(ans, Math.max(10, ans - 2), ans + 2);
+          return {
+            id: `twin_add_adv_${Date.now()}_${rand(1, 999)}`,
+            subject: "數學", cat: "math_add", tag: "🚀 進位挑戰", mode: "text", isReinforce: true, isExtendedSimilar: true,
+            prompt: `算算看：${a} + ${b} = ？`,
+            speech: `算算看，${a} 加 ${b} 等於多少？`,
+            options: opt.options, answer: opt.answer,
+            hint: `先把 ${a} 湊成 10（需要 ${10 - a}），剩下的 ${b - (10 - a)} 再加上去就是 ${ans} 喔！`
+          };
+        }
+        // 缺項填空（例如 5 + （　） = 12）
+        const total = rand(tier >= 2 ? 11 : 8, tier >= 2 ? 16 : 12);
+        const partA = rand(3, total - 3);
+        const ans = total - partA;
+        const opt = makeUniqueOpts(ans, Math.max(1, ans - 2), ans + 2);
+        return {
+          id: `twin_fill_${Date.now()}_${rand(1, 999)}`,
+          subject: "數學", cat: "math_add", tag: "🚀 填空挑戰", mode: "text", isReinforce: true, isExtendedSimilar: true,
+          prompt: `動動腦：${partA} + （　） = ${total}，括號裡要填多少？`,
+          speech: `動動腦，${partA} 加多少等於 ${total}？`,
+          options: opt.options, answer: opt.answer,
+          hint: `從 ${partA} 往後數到 ${total}，一共要多加 ${ans} 喔！`
+        };
+      }
+
       if (Math.random() < 0.5) {
         const a = rand(2, 6);
         const b = rand(2, 10 - a);
         const ans = a + b;
         const opt = makeUniqueOpts(ans, Math.max(3, ans - 2), Math.min(10, ans + 2));
         return {
-          id: `twin_add_${Date.now()}_${rand(1, 99)}`,
+          id: `twin_add_${Date.now()}_${rand(1, 999)}`,
           subject: "數學", cat: "math_add", tag: "🔥 特訓加強", mode: "text", isReinforce: true,
           prompt: `算算看：${a} + ${b} = ？`,
           speech: `算算看，${a} 加 ${b} 等於多少？`,
@@ -3754,7 +3943,7 @@ const WeaknessEngine = {
       const ans = total - partA;
       const opt = makeUniqueOpts(ans, 1, Math.min(9, total - 1));
       return {
-        id: `twin_split_${Date.now()}_${rand(1, 99)}`,
+        id: `twin_split_${Date.now()}_${rand(1, 999)}`,
         subject: "數學", cat: "math_add", tag: "🔥 特訓加強", mode: "text", isReinforce: true,
         prompt: `${total} 可以分成 ${partA} 和幾？`,
         speech: `${total} 可以分成 ${partA} 和幾？`,
@@ -3764,13 +3953,34 @@ const WeaknessEngine = {
     }
 
     if (cat === "math_sub") {
+      // 當 tier >= 1 時，引入「11～17 退位減法」與「比多比少應用題」！
+      if (tier >= 1) {
+        const a = rand(11, tier >= 2 ? 17 : 15);
+        const b = rand(Math.max(3, a - 9), Math.min(9, a - 2));
+        const ans = a - b;
+        const isCompare = Math.random() < 0.5;
+        const opt = makeUniqueOpts(ans, Math.max(1, ans - 2), ans + 2, isCompare ? " 顆" : "");
+        return {
+          id: `twin_sub_adv_${Date.now()}_${rand(1, 999)}`,
+          subject: "數學", cat: "math_sub", tag: "🚀 減法挑戰", mode: "text", isReinforce: true, isExtendedSimilar: true,
+          prompt: isCompare
+            ? `小英雄有 ${a} 顆星星糖，夥伴有 ${b} 顆，小英雄比夥伴多幾顆？`
+            : `算算看：${a} - ${b} = ？`,
+          speech: isCompare
+            ? `小英雄有 ${a} 顆星星糖，夥伴有 ${b} 顆，請問小英雄比夥伴多幾顆？`
+            : `算算看，${a} 減 ${b} 等於多少？`,
+          options: opt.options, answer: opt.answer,
+          hint: `先用 10 減 ${b} 剩 ${10 - b}，再加上原本的 ${a - 10} 就是 ${ans} 喔！`
+        };
+      }
+
       const a = rand(6, 10);
       const b = rand(2, a - 1);
       const ans = a - b;
       const isWord = Math.random() < 0.5;
       const opt = makeUniqueOpts(ans, Math.max(1, ans - 2), Math.min(9, ans + 3), isWord ? " 顆" : "");
       return {
-        id: `twin_sub_${Date.now()}_${rand(1, 99)}`,
+        id: `twin_sub_${Date.now()}_${rand(1, 999)}`,
         subject: "數學", cat: "math_sub", tag: "🔥 特訓加強", mode: "text", isReinforce: true,
         prompt: isWord ? `小英雄有 ${a} 顆星星糖，送夥伴 ${b} 顆，還剩幾顆？` : `算算看：${a} - ${b} = ？`,
         speech: isWord ? `小英雄有 ${a} 顆星星糖，送給夥伴 ${b} 顆，還剩下幾顆？` : `算算看，${a} 減 ${b} 等於多少？`,
@@ -3780,15 +3990,43 @@ const WeaknessEngine = {
     }
 
     if (cat === "math_num30") {
+      // 當 tier >= 1 時，引入「2 個一數跳數」與「倒著數」變化題！
+      if (tier >= 1 && Math.random() < 0.6) {
+        if (Math.random() < 0.5) {
+          const start = rand(4, 11) * 2;
+          const ans = start + 4;
+          const opt = makeUniqueOpts(ans, ans - 2, ans + 3);
+          return {
+            id: `twin_skip2_${Date.now()}_${rand(1, 999)}`,
+            subject: "數學", cat: "math_num30", tag: "🚀 跳數挑戰", mode: "text", isReinforce: true, isExtendedSimilar: true,
+            prompt: `2 個一數填填看：${start}、${start + 2}、（　）、${start + 6}`,
+            speech: `2 個一數填填看，${start}、${start + 2}、多少、${start + 6}？`,
+            options: opt.options, answer: opt.answer,
+            hint: `每次多加 2：${start + 2} 再加 2 就是 ${ans} 喔！`
+          };
+        }
+        const top = rand(18, 30);
+        const ans = top - 2;
+        const opt = makeUniqueOpts(ans, Math.max(10, ans - 2), top + 1);
+        return {
+          id: `twin_back_${Date.now()}_${rand(1, 999)}`,
+          subject: "數學", cat: "math_num30", tag: "🚀 倒數挑戰", mode: "text", isReinforce: true, isExtendedSimilar: true,
+          prompt: `倒著數填填看：${top}、${top - 1}、（　）、${top - 3}`,
+          speech: `倒著數填填看，${top}、${top - 1}、多少、${top - 3}？`,
+          options: opt.options, answer: opt.answer,
+          hint: `倒著往回數每次少 1：${top - 1} 少 1 就是 ${ans}！`
+        };
+      }
+
       if (Math.random() < 0.5) {
-        const tens = rand(1, 2);
+        const tens = rand(1, tier >= 2 ? 4 : 2);
         const ones = rand(1, 9);
         const ans = tens * 10 + ones;
         const swap = ones * 10 + tens;
         const raw = Array.from(new Set([ans, swap <= 99 ? swap : ans + 1, ans - 1, ans + 1, ans + 2])).slice(0, 4);
         const opt = this.shuffleOptions({ options: raw.map(String), answer: raw.indexOf(ans) });
         return {
-          id: `twin_num_${Date.now()}_${rand(1, 99)}`,
+          id: `twin_num_${Date.now()}_${rand(1, 999)}`,
           subject: "數學", cat: "math_num30", tag: "🔥 特訓加強", mode: "text", isReinforce: true,
           prompt: `${tens} 個「十」和 ${ones} 個「一」合起來是多少？`,
           speech: `${tens} 個十和 ${ones} 個一合起來是多少？`,
@@ -3800,7 +4038,7 @@ const WeaknessEngine = {
       const ans = start + 2;
       const opt = makeUniqueOpts(ans, start - 1, Math.min(30, start + 4));
       return {
-        id: `twin_seq_${Date.now()}_${rand(1, 99)}`,
+        id: `twin_seq_${Date.now()}_${rand(1, 999)}`,
         subject: "數學", cat: "math_num30", tag: "🔥 特訓加強", mode: "text", isReinforce: true,
         prompt: `照順序填：${start}、${start + 1}、（　）、${start + 3}`,
         speech: `照順序填填看，${start}、${start + 1}、多少、${start + 3}？`,
@@ -3810,11 +4048,37 @@ const WeaknessEngine = {
     }
 
     if (cat === "math_clock") {
+      // 當 tier >= 1 時，改成「純看 SVG 時鐘不文字破梗」或「經過 1 小時推理」，真正考出讀鐘能力！
+      if (tier >= 1 && Math.random() < 0.45) {
+        const h = rand(2, 11);
+        const addOne = Math.random() < 0.5;
+        const ansH = addOne ? (h === 12 ? 1 : h + 1) : (h === 1 ? 12 : h - 1);
+        const ansText = `${ansH} 點鐘`;
+        const raw = [`${ansH} 點鐘`, `${h} 點半`, `${addOne ? (h === 1 ? 12 : h - 1) : (h === 12 ? 1 : h + 1)} 點鐘`, `${ansH} 點半`];
+        const uniq = Array.from(new Set(raw)).slice(0, 4);
+        const opt = this.shuffleOptions({ options: uniq, answer: uniq.indexOf(ansText) });
+        return {
+          id: `twin_clk_adv_${Date.now()}_${rand(1, 999)}`,
+          subject: "數學", cat: "math_clock", tag: "⏰ 時間推理", mode: "text", isReinforce: true, isExtendedSimilar: true,
+          clock: { h, m: 0 },
+          prompt: addOne
+            ? `看時鐘現在是 ${h} 點鐘，再過 1 小時會是幾點？`
+            : `看時鐘現在是 ${h} 點鐘，1 小時以前是幾點？`,
+          speech: addOne
+            ? `看時鐘現在是 ${h} 點鐘，再過 1 小時會是幾點？`
+            : `看時鐘現在是 ${h} 點鐘，1 小時以前是幾點？`,
+          options: opt.options, answer: opt.answer,
+          hint: addOne
+            ? `${h} 點鐘往後走 1 小時就是 ${ansH} 點鐘喔！`
+            : `${h} 點鐘往前倒退 1 小時就是 ${ansH} 點鐘喔！`
+        };
+      }
+
       const h = rand(1, 11);
-      const isHalf = Math.random() < 0.5;
+      const isHalf = tier >= 1 ? (Math.random() < 0.7) : (Math.random() < 0.5);
       const ansText = isHalf ? `${h} 點半` : `${h} 點鐘`;
       const raw = isHalf
-        ? [`${h} 點半`, `${h + 1} 點半`, `${h} 點鐘`, `6 點鐘`]
+        ? [`${h} 點半`, `${h + 1} 點半`, `${h} 點鐘`, `6 點半`]
         : [`${h} 點鐘`, `${h} 點半`, `12 點鐘`, `${h === 1 ? 2 : h - 1} 點鐘`];
       const uniqSet = new Set(raw);
       for (let fallbackH = 1; uniqSet.size < 4 && fallbackH <= 12; fallbackH++) {
@@ -3822,16 +4086,22 @@ const WeaknessEngine = {
       }
       const uniq = Array.from(uniqSet).slice(0, 4);
       const opt = this.shuffleOptions({ options: uniq, answer: uniq.indexOf(ansText) });
+      // tier >= 1 時隱藏文字提示，讓恩恩真正看 SVG 鐘面判斷！
+      const pureVisual = tier >= 1;
       return {
-        id: `twin_clk_${Date.now()}_${rand(1, 99)}`,
-        subject: "數學", cat: "math_clock", tag: "🔥 特訓加強", mode: "text", isReinforce: true,
+        id: `twin_clk_${Date.now()}_${rand(1, 999)}`,
+        subject: "數學", cat: "math_clock", tag: pureVisual ? "⏰ 看鐘挑戰" : "🔥 特訓加強", mode: "text", isReinforce: true, isExtendedSimilar: pureVisual,
         clock: { h, m: isHalf ? 30 : 0 },
-        prompt: isHalf
-          ? `看看時鐘：短針在 ${h} 和 ${h + 1} 中間，長針指著 6，是幾點？`
-          : `看看時鐘：短針指著 ${h}，長針指著 12，現在是幾點？`,
-        speech: isHalf
-          ? `看看時鐘，短針在 ${h} 和 ${h + 1} 中間，長針指著 6，現在是幾點？`
-          : `看看時鐘，短針指著 ${h}，長針指著 12，現在是幾點鐘？`,
+        prompt: pureVisual
+          ? "仔細看時鐘！現在是幾點呢？"
+          : (isHalf
+            ? `看看時鐘：短針在 ${h} 和 ${h + 1} 中間，長針指著 6，是幾點？`
+            : `看看時鐘：短針指著 ${h}，長針指著 12，現在是幾點？`),
+        speech: pureVisual
+          ? "仔細看時鐘上的短針和長針，現在是幾點呢？"
+          : (isHalf
+            ? `看看時鐘，短針在 ${h} 和 ${h + 1} 中間，長針指著 6，現在是幾點？`
+            : `看看時鐘，短針指著 ${h}，長針指著 12，現在是幾點鐘？`),
         options: opt.options, answer: opt.answer,
         hint: isHalf
           ? `長針指著 6 是「半」，短針剛過 ${h} 還沒到 ${h + 1}，所以是 ${h} 點半！`
@@ -3841,24 +4111,27 @@ const WeaknessEngine = {
     return null;
   },
 
-  // 判斷某題對恩恩目前而言屬於「簡單暖身信心題」還是「困難弱點加強題」
+  // 判斷某題對恩恩目前而言屬於「簡單暖身信心題」還是「困難弱點／延伸挑戰題」
   isHardForEnen(q) {
     if (!q) return false;
+    if (q.isExtendedSimilar) return true;
     const id = q.originId || q.id || "";
     const mistakes = saveData.mistakeByQ || {};
     const mastery = saveData.drillMastery || {};
     // 1. 遊戲裡曾經答錯過且尚未消除 → 一律算困難弱點題
     if (mistakes[id] > 0) return true;
-    // 2. 實戰錯題庫裡的題目：除了數學時鐘（他原本全對當信心題）與已攻克(>=2)的題外，皆屬困難加強題！
+    // 2. 延伸類似題庫一律算挑戰題
+    if (String(id).startsWith("sim_")) return true;
+    // 3. 實戰錯題庫裡的題目：除了數學時鐘（他原本全對當信心題）與已攻克(>=2)的題外，皆屬困難加強題！
     if (String(id).startsWith("d_")) {
       if ((mastery[id] || 0) >= 2) return false;
       if (q.cat === "math_clock") return false;
       return true;
     }
-    // 3. 主線題庫中：國語考卷錯題／聽寫紅圈字／注音／L9 英語算偏難；基礎數學加減／比大小／整點時鐘算簡單暖身！
+    // 4. 主線題庫中：國語考卷錯題／聽寫紅圈字／注音／L9 英語算偏難；基礎數學加減／比大小／整點時鐘算簡單暖身！
     const cat = this.classify(q);
     if (cat === "zh_exam" || cat === "zh_zhuyin") return true;
-    if (q.tag && (q.tag.includes("L9") || q.tag.includes("特訓") || q.tag.includes("突破") || q.tag.includes("錯字"))) return true;
+    if (q.tag && (q.tag.includes("L9") || q.tag.includes("特訓") || q.tag.includes("突破") || q.tag.includes("錯字") || q.tag.includes("進階") || q.tag.includes("挑戰"))) return true;
     if (q.subject === "國語" && q.mode === "listen") return true;
     return false;
   },
@@ -3867,9 +4140,11 @@ const WeaknessEngine = {
   getEasyConfidencePool(excludeIds = new Set()) {
     const mastery = saveData.drillMastery || {};
     const mistakes = saveData.mistakeByQ || {};
+    const recentSet = new Set(saveData.recentAskedIds || []);
     const pool = [];
     for (const q of this.getAllQuestions()) {
       if (excludeIds.has(q.id)) continue;
+      if (String(q.id).startsWith("sim_")) continue; // 延伸進階題保留給挑戰位
       if (mistakes[q.id] > 0) continue;
       const cat = this.classify(q);
       const isMasteredDrill = String(q.id).startsWith("d_") && (mastery[q.id] || 0) >= 2;
@@ -3879,57 +4154,77 @@ const WeaknessEngine = {
         pool.push(q);
       }
     }
-    // 隨機打散讓每次暖身題都新鮮有趣
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
-    }
-    return pool;
+    // 先把近期未出過的暖身題排在前面，各自隨機打散讓每次暖身題都新鮮有趣
+    const fresh = pool.filter(q => !recentSet.has(q.id));
+    const old = pool.filter(q => recentSet.has(q.id));
+    const shuffleArr = arr => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    };
+    return [...shuffleArr(fresh), ...shuffleArr(old)];
   },
 
-  // 將 2 題簡單暖身題 ＋ 3 題困難弱點題交錯排成黃金節奏：[簡單1 → 困難1 → 簡單2 → 困難2 → 困難3]
+  // 依簡單題數量動態交錯排隊（2簡單+3難 → E H E H H；1簡單+4難 → E H H H H；0簡單+5難 → H H H H H）
   interleaveEasyAndHard(easyList, hardList) {
     const out = [];
     const e = easyList.slice();
     const h = hardList.slice();
-    const pattern = ["E", "H", "E", "H", "H"];
+    const pattern = e.length >= 2
+      ? ["E", "H", "E", "H", "H"]
+      : (e.length === 1 ? ["E", "H", "H", "H", "H"] : ["H", "H", "H", "H", "H"]);
     for (const slot of pattern) {
       if (slot === "E" && e.length > 0) out.push(e.shift());
       else if (slot === "H" && h.length > 0) out.push(h.shift());
-      else if (e.length > 0) out.push(e.shift());
       else if (h.length > 0) out.push(h.shift());
+      else if (e.length > 0) out.push(e.shift());
     }
     return out;
   },
 
-  // 專為「⚡ 密碼特訓」組裝 5 題：嚴格採【2 題簡單信心暖身 ＋ 3 題困難弱點】交錯穿插，不讓恩恩連卡關挫敗！
+  // 專為「⚡ 密碼特訓」組裝 5 題：依動態難度檔位（adaptiveTier）自動調整「暖身：弱點：同題型延伸新內容」配比！
+  // 目標：維持每輪首次答對約 3～4 題；若答對率超過 4 題或常全對，自動換入同題型全新類似內容！
   buildDrillSet(count = 5) {
     const bank = this.getDrillBank();
     if (!bank.length) return this.buildAdaptiveSet(1);
     const mastery = saveData.drillMastery || {};
     const mistakes = saveData.mistakeByQ || {};
+    const recentSet = new Set(saveData.recentAskedIds || []);
+    const tier = Math.max(0, Math.min(3, Number(saveData.adaptiveTier) || 0));
 
-    // 1. 先挑 3 題困難弱點題（涵蓋國語聽寫紅圈、國語考卷觀念、美語 TEAMMS L9，優先曾錯＞未練過＞僅對 1 次）
+    // 依動態檔位決定各槽位配比（總計 5 題）：
+    // tier 0: 2 暖身 + 3 弱點 + 0 延伸（正常／剛答錯較多時穩信心）
+    // tier 1: 1 暖身 + 2 弱點 + 2 延伸（答對率開始偏高，加入 2 題同題型全新類似內容）
+    // tier 2: 1 暖身 + 1 弱點 + 3 延伸（持續高答對率／剛全對，大比例換上全新類似延伸題）
+    // tier 3: 0 暖身 + 1 弱點 + 4 延伸（連續全對王者，幾乎全換同題型進階延伸題維持 3～4 題區間）
+    const targetEasy = tier === 0 ? 2 : (tier <= 2 ? 1 : 0);
+    const targetSimilar = tier === 0 ? 0 : (tier === 1 ? 2 : (tier === 2 ? 3 : 4));
+    const targetWeak = Math.max(0, count - targetEasy - targetSimilar);
+
+    const usedIds = new Set();
+    const hardPicked = [];
+
+    // 1. 先挑 targetWeak 題原本實戰弱點題（優先曾錯＞未練過＞僅對 1 次，且盡量避開剛考過的題）
     const hardScored = bank
       .filter(q => q.cat !== "math_clock")
       .map(q => {
         const mCnt = mastery[q.id] || 0;
         const wCnt = mistakes[q.id] || 0;
-        const basePriority = (wCnt > 0 ? 100 + wCnt * 10 : 0) + (mCnt === 0 ? 50 : (mCnt === 1 ? 25 : 0));
+        const recentPenalty = recentSet.has(q.id) ? -35 : 0;
+        const basePriority = (wCnt > 0 ? 100 + wCnt * 10 : 0) + (mCnt === 0 ? 50 : (mCnt === 1 ? 25 : 0)) + recentPenalty;
         return { q, score: basePriority + Math.random() * 20 };
       })
       .sort((a, b) => b.score - a.score);
 
-    const hardPicked = [];
-    const usedIds = new Set();
-    // 優先各挑 1 題：國語聽寫／注音 ＋ 國語考卷觀念 ＋ 美語 L9，讓 3 題困難題型多元不枯燥！
     const hardBuckets = [
       item => item.q.cat === "zh_char" || item.q.cat === "zh_zhuyin",
       item => item.q.cat === "zh_exam",
       item => item.q.cat === "en_vocab"
     ];
     for (const matchFn of hardBuckets) {
-      if (hardPicked.length >= 3) break;
+      if (hardPicked.length >= targetWeak) break;
       const found = hardScored.find(item => !usedIds.has(item.q.id) && matchFn(item));
       if (found) {
         usedIds.add(found.q.id);
@@ -3942,7 +4237,7 @@ const WeaknessEngine = {
       }
     }
     for (const item of hardScored) {
-      if (hardPicked.length >= 3) break;
+      if (hardPicked.length >= targetWeak) break;
       if (!usedIds.has(item.q.id)) {
         usedIds.add(item.q.id);
         hardPicked.push({
@@ -3954,43 +4249,85 @@ const WeaknessEngine = {
       }
     }
 
-    // 2. 再挑 2 題簡單信心暖身題（例如基礎加減、整點半點可愛時鐘、或恩恩已經攻克的題，幫助建立成就感！）
-    const easyPool = this.getEasyConfidencePool(usedIds);
-    const easyPicked = [];
-    // 盡量讓 2 題簡單題不同類型（例如 1 題可愛時鐘 ＋ 1 題加減或熟練題）
-    const clockEasy = easyPool.find(q => this.classify(q) === "math_clock");
-    if (clockEasy) {
-      usedIds.add(clockEasy.id);
-      easyPicked.push({
-        ...this.shuffleOptions(clockEasy),
-        originId: clockEasy.id,
-        cat: this.classify(clockEasy),
-        tag: "🌟 暖身暖手",
-        isReinforce: false
-      });
+    // 2. 依現有多元題型抽出 targetSimilar 題「同題型全新不同內容類似延伸題」！
+    if (targetSimilar > 0) {
+      const catRotation = ["zh_char", "zh_zhuyin", "zh_exam", "math_clock", "en_vocab", "math_add", "math_sub", "math_num30"];
+      // 洗散題型輪盤，並把最近錯過的題型優先排前面，確保每輪多元又精準！
+      for (let i = catRotation.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = catRotation[i]; catRotation[i] = catRotation[j]; catRotation[j] = tmp;
+      }
+      const weakCats = Object.entries(mistakes).length > 0
+        ? Object.entries(saveData.mistakeByCat || {}).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).map(([k]) => k)
+        : [];
+      const orderedCats = Array.from(new Set([...weakCats, ...catRotation]));
+
+      let simAdded = 0;
+      for (const cat of orderedCats) {
+        if (simAdded >= targetSimilar) break;
+        const simQ = this.pickSimilarNewQuestion(cat, usedIds, tier);
+        if (simQ) {
+          usedIds.add(simQ.originId || simQ.id);
+          hardPicked.push(simQ);
+          simAdded++;
+        }
+      }
     }
-    for (const eq of easyPool) {
-      if (easyPicked.length >= Math.max(0, count - hardPicked.length)) break;
-      if (!usedIds.has(eq.id)) {
-        usedIds.add(eq.id);
-        easyPicked.push({
-          ...this.shuffleOptions(eq),
-          originId: eq.id,
-          cat: this.classify(eq),
-          tag: "🌟 暖身暖手",
-          isReinforce: false
+
+    // 3. 若挑戰題不足則從弱點庫補齊
+    for (const item of hardScored) {
+      if (hardPicked.length >= count - targetEasy) break;
+      if (!usedIds.has(item.q.id)) {
+        usedIds.add(item.q.id);
+        hardPicked.push({
+          ...this.shuffleOptions(item.q),
+          originId: item.q.id,
+          cat: this.classify(item.q),
+          isReinforce: true
         });
       }
     }
 
-    // 3. 照「簡單1 → 困難1 → 簡單2 → 困難2 → 困難3」黃金交錯排隊！
+    // 4. 依 targetEasy 挑 0～2 題簡單信心暖身題
+    const easyPicked = [];
+    if (targetEasy > 0) {
+      const easyPool = this.getEasyConfidencePool(usedIds);
+      const clockEasy = easyPool.find(q => this.classify(q) === "math_clock");
+      if (clockEasy && easyPicked.length < targetEasy) {
+        usedIds.add(clockEasy.id);
+        easyPicked.push({
+          ...this.shuffleOptions(clockEasy),
+          originId: clockEasy.id,
+          cat: this.classify(clockEasy),
+          tag: "🌟 暖身暖手",
+          isReinforce: false
+        });
+      }
+      for (const eq of easyPool) {
+        if (easyPicked.length >= targetEasy) break;
+        if (!usedIds.has(eq.id)) {
+          usedIds.add(eq.id);
+          easyPicked.push({
+            ...this.shuffleOptions(eq),
+            originId: eq.id,
+            cat: this.classify(eq),
+            tag: "🌟 暖身暖手",
+            isReinforce: false
+          });
+        }
+      }
+    }
+
     return this.interleaveEasyAndHard(easyPicked, hardPicked);
   },
 
-  // 依據歷史錯題與恩恩真實作業弱點庫，智慧組裝本大關 5 題，並自動排成「2 簡單 ＋ 3 困難」交錯穿插！
+  // 依據歷史錯題、恩恩真實作業弱點庫與「動態答對率檔位」，智慧組裝本大關 5 題！
+  // 當答對率超過 4 題或一直全對時，會依據本大關現有題型自動抽換成全新類似內容，維持約答對 3～4 題！
   buildAdaptiveSet(stageNum) {
     const cfg = CAMPAIGN_STAGES[Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1))];
     const baseQs = cfg.questions.map(q => ({ ...this.shuffleOptions(q), originId: q.id, cat: this.classify(q), isReinforce: false }));
+    const tier = Math.max(0, Math.min(3, Number(saveData.adaptiveTier) || 0));
+    const recentSet = new Set(saveData.recentAskedIds || []);
 
     const wrongQEntries = Object.entries(saveData.mistakeByQ || {})
       .filter(([, cnt]) => cnt > 0)
@@ -4013,7 +4350,7 @@ const WeaknessEngine = {
       const orig = allQs.find(q => q.id === comebackEntry[0]);
       if (orig) {
         const cat = this.classify(orig);
-        const twin = (orig.subject === "數學" && Math.random() < 0.5) ? this.generateMathTwin(cat) : null;
+        const twin = (orig.subject === "數學" && Math.random() < 0.5) ? this.generateMathTwin(cat, tier) : null;
         const chosen = twin
           ? { ...twin, originId: orig.id, tag: "🔥 特訓加強", isReinforce: true }
           : { ...this.shuffleOptions(orig), originId: orig.id, cat, tag: "🔥 特訓加強", isReinforce: true };
@@ -4021,7 +4358,8 @@ const WeaknessEngine = {
         usedIds.add(orig.id);
       }
     } else if (unmasteredDrills.length > 0) {
-      const pool = unmasteredDrills.filter(dq => !usedIds.has(dq.id));
+      const freshPool = unmasteredDrills.filter(dq => !usedIds.has(dq.id) && !recentSet.has(dq.id));
+      const pool = freshPool.length > 0 ? freshPool : unmasteredDrills.filter(dq => !usedIds.has(dq.id));
       if (pool.length > 0) {
         const pick = pool[Math.floor(Math.random() * pool.length)];
         result[3] = { ...this.shuffleOptions(pick), originId: pick.id, cat: this.classify(pick), tag: "🔥 實戰特訓", isReinforce: true };
@@ -4033,11 +4371,13 @@ const WeaknessEngine = {
     const topCatEntry = wrongCatEntries[0];
     if (topCatEntry && (topCatEntry[1] >= 2 || wrongQEntries.length >= 2)) {
       const weakCat = topCatEntry[0];
-      let drillQ = this.generateMathTwin(weakCat);
+      let drillQ = this.generateMathTwin(weakCat, tier);
       if (!drillQ) {
         const sameCatPool = allQs.filter(q => this.classify(q) === weakCat && !usedIds.has(q.id));
-        if (sameCatPool.length > 0) {
-          const picked = sameCatPool[Math.floor(Math.random() * sameCatPool.length)];
+        const freshSame = sameCatPool.filter(q => !recentSet.has(q.id));
+        const usePool = freshSame.length > 0 ? freshSame : sameCatPool;
+        if (usePool.length > 0) {
+          const picked = usePool[Math.floor(Math.random() * usePool.length)];
           drillQ = { ...this.shuffleOptions(picked), originId: picked.id, cat: weakCat, tag: "⚡ 弱點突破", isReinforce: true };
         }
       } else {
@@ -4045,9 +4385,11 @@ const WeaknessEngine = {
       }
       if (drillQ) {
         result[4] = drillQ;
+        usedIds.add(drillQ.originId || drillQ.id);
       }
     } else if (unmasteredDrills.length > 0 && stageNum % 2 === 0) {
-      const pool = unmasteredDrills.filter(dq => !usedIds.has(dq.id));
+      const freshPool = unmasteredDrills.filter(dq => !usedIds.has(dq.id) && !recentSet.has(dq.id));
+      const pool = freshPool.length > 0 ? freshPool : unmasteredDrills.filter(dq => !usedIds.has(dq.id));
       if (pool.length > 0) {
         const pick = pool[Math.floor(Math.random() * pool.length)];
         result[4] = { ...this.shuffleOptions(pick), originId: pick.id, cat: this.classify(pick), tag: "⚡ 弱點突破", isReinforce: true };
@@ -4055,22 +4397,73 @@ const WeaknessEngine = {
       }
     }
 
-    // 依慈的貼心要求：將本組 5 題分成簡單暖身與困難挑戰，平衡成「2 簡單 ＋ 3 困難」交錯出現！
+    // 🚀 動態難度延伸替換：當 tier >= 1（答對率超過 4 題或一直全對）時，
+    // 依照本大關現有題型，自動把指定數量的題目升級換成「同題型全新不同內容的類似延伸題」！
+    if (tier >= 1) {
+      // tier 1 換 2 題類似新內容、tier 2 換 3 題、tier 3 換 4 題（優先替換原本偏簡單的題位！）
+      const replaceCount = tier === 1 ? 2 : (tier === 2 ? 3 : 4);
+      const replaceOrder = [0, 2, 1, 4, 3].sort((a, b) => {
+        const hardA = this.isHardForEnen(result[a]) ? 1 : 0;
+        const hardB = this.isHardForEnen(result[b]) ? 1 : 0;
+        return hardA - hardB; // 先把最容易秒殺的題位換成同題型延伸新內容！
+      });
+      let replaced = 0;
+      for (const slotIdx of replaceOrder) {
+        if (replaced >= replaceCount) break;
+        const targetCat = this.classify(result[slotIdx]);
+        const simQ = this.pickSimilarNewQuestion(targetCat, usedIds, tier);
+        if (simQ) {
+          usedIds.add(simQ.originId || simQ.id);
+          result[slotIdx] = simQ;
+          replaced++;
+        }
+      }
+    }
+
+    // 依動態檔位決定最少保留幾題暖身信心題：tier 0 保留 2 題、tier 1～2 保留 1 題、tier 3 可 0 題全進階！
+    const minEasy = tier === 0 ? 2 : (tier <= 2 ? 1 : 0);
     let easyGroup = result.filter(q => !this.isHardForEnen(q));
     let hardGroup = result.filter(q => this.isHardForEnen(q));
 
-    // 若超過 3 題太難（例如 4～5 題全是難題），自動把多出來的換成 1～2 題簡單暖身題讓恩恩有成就感！
-    if (easyGroup.length < 2) {
+    // 若暖身題少於 minEasy，從暖身池補回，避免恩恩過度挫敗（優先換掉非延伸的舊題，保留剛抽好的延伸類似新題！）
+    if (easyGroup.length < minEasy) {
       const curIds = new Set(result.map(q => q.originId || q.id));
       const extras = this.getEasyConfidencePool(curIds);
-      while (easyGroup.length < 2 && hardGroup.length > 3 && extras.length > 0) {
-        hardGroup.pop();
+      while (easyGroup.length < minEasy && hardGroup.length > (5 - minEasy) && extras.length > 0) {
+        const nonExtIdx = hardGroup.findIndex(q => !q.isExtendedSimilar);
+        if (nonExtIdx !== -1) hardGroup.splice(nonExtIdx, 1);
+        else hardGroup.pop();
         const eq = extras.shift();
         easyGroup.push({ ...this.shuffleOptions(eq), originId: eq.id, cat: this.classify(eq), tag: "🌟 暖身暖手", isReinforce: false });
       }
     }
+    // 反之若 tier >= 1 且簡單題還是太多（超過 minEasy），把多出來的簡單題直接換成同題型全新類似延伸題！
+    if (tier >= 1 && easyGroup.length > minEasy) {
+      const curIds = new Set(result.map(q => q.originId || q.id));
+      while (easyGroup.length > minEasy) {
+        const dropped = easyGroup.pop();
+        const simQ = this.pickSimilarNewQuestion(this.classify(dropped), curIds, tier);
+        if (simQ) {
+          curIds.add(simQ.originId || simQ.id);
+          hardGroup.push(simQ);
+        } else {
+          easyGroup.push(dropped);
+          break;
+        }
+      }
+    }
 
     return this.interleaveEasyAndHard(easyGroup, hardGroup);
+  },
+
+  // 給家長控制台顯示的動態難度自適應狀態與近期首答平均
+  getAdaptiveStatusText() {
+    const tier = Math.max(0, Math.min(3, Number(saveData.adaptiveTier) || 0));
+    const labels = ["Lv.0 標準暖身（2簡3挑）", "Lv.1 輕度延伸（1簡4挑）", "Lv.2 進階延伸（多換新題）", "Lv.3 挑戰模式（全延伸新題）"];
+    const scores = Array.isArray(saveData.recentRoundScores) ? saveData.recentRoundScores : [];
+    if (!scores.length) return `${labels[tier]}｜尚無完賽紀錄`;
+    const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+    return `${labels[tier]}｜近${scores.length}輪首答平均 ${avg}/5 題`;
   },
 
   // 給家長控制台顯示的實戰錯題特訓攻克進度
@@ -4104,6 +4497,7 @@ const QuizController = {
   questions: [],
   queue: [],
   missedSet: new Set(),
+  firstPassWrongSet: new Set(), // 紀錄本輪第一趟 5 題裡曾經答錯的題號，用來計算「首次答對率」做動態調難！
   recordedWrongInPass: new Set(),
   masteredSet: new Set(),
   isReviewPass: false,
@@ -4160,6 +4554,7 @@ const QuizController = {
     this.questions = WeaknessEngine.buildDrillSet(5);
     this.queue = [0, 1, 2, 3, 4];
     this.missedSet = new Set();
+    this.firstPassWrongSet = new Set();
     this.recordedWrongInPass = new Set();
     this.masteredSet = new Set();
     this.isReviewPass = false;
@@ -4186,9 +4581,10 @@ const QuizController = {
     this.stageNum = cfg.stage;
     this.previewMode = previewMode;
     this.drillMode = false;
-    this.questions = previewMode ? cfg.questions : WeaknessEngine.buildAdaptiveSet(cfg.stage);
+    this.questions = previewMode ? cfg.questions.map(q => ({ ...WeaknessEngine.shuffleOptions(q) })) : WeaknessEngine.buildAdaptiveSet(cfg.stage);
     this.queue = [0, 1, 2, 3, 4];
     this.missedSet = new Set();
+    this.firstPassWrongSet = new Set();
     this.recordedWrongInPass = new Set();
     this.masteredSet = new Set();
     this.isReviewPass = false;
@@ -4388,6 +4784,19 @@ const QuizController = {
           if (remaining.length > 0) {
             this.isReviewPass = true;
             this.missedSet.clear();
+            // 🔁 同輪答錯複習強化：100% 強制將每一題複習題的正確答案切換到與上次不同的按鈕位置！
+            // 例如原本答案在第 2 個，複習時一定會換到第 1、3 或 4 個，徹底避免小朋友背位置過關！
+            remaining.forEach(idx => {
+              const prevQ = this.questions[idx];
+              if (prevQ) {
+                this.questions[idx] = WeaknessEngine.shuffleOptionsAvoidIndex(prevQ, prevQ.answer);
+              }
+            });
+            // 若待複習題目 >= 2 題，順手洗散複習順序，讓孩子真正看題思考！
+            for (let i = remaining.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              const tmp = remaining[i]; remaining[i] = remaining[j]; remaining[j] = tmp;
+            }
             this.queue = remaining;
             this.renderCurrent();
             const fb2 = document.getElementById("quizFeedbackBox");
@@ -4406,6 +4815,10 @@ const QuizController = {
       btnEl.classList.add("wrong");
       btnEl.disabled = true;
       this.missedSet.add(qIdx);
+      // 記錄本輪第一趟是否答錯過（計算該輪首次答對率，供動態調控難度使用）
+      if (!this.isReviewPass) {
+        this.firstPassWrongSet.add(qIdx);
+      }
       if (!this.previewMode && !this.recordedWrongInPass.has(qIdx)) {
         this.recordedWrongInPass.add(qIdx);
         WeaknessEngine.recordMistake(q);
@@ -4425,6 +4838,11 @@ const QuizController = {
       showBanner("✅ 家長預覽完成！5 題測驗流程正常！", 2.4);
       return;
     }
+
+    // 🎯 紀錄本輪 5 題的「首次答對題數」，自動依答對率升／降後續題目動態難度與同題型換新內容！
+    const totalCount = this.questions.length || 5;
+    const firstTryCorrect = Math.max(0, totalCount - this.firstPassWrongSet.size);
+    WeaknessEngine.recordRoundPerformance(firstTryCorrect, this.questions);
 
     // 首頁「⚡ 密碼特訓」全對完賽：直接獎勵 +8 把金鑰匙 ＋ 40 經驗值並回首頁！
     if (this.drillMode) {
@@ -4637,6 +5055,8 @@ const ParentPanel = {
     document.getElementById("parentProgressInfo").textContent = `第 ${saveData.campaignWave}/50 關｜${saveData.clearedStages.length * 5}/50 題`;
     const weakEl = document.getElementById("parentWeaknessInfo");
     if (weakEl) weakEl.textContent = WeaknessEngine.getParentSummaryText();
+    const adaptiveEl = document.getElementById("parentAdaptiveInfo");
+    if (adaptiveEl) adaptiveEl.textContent = WeaknessEngine.getAdaptiveStatusText();
     const drillEl = document.getElementById("parentDrillInfo");
     if (drillEl) drillEl.textContent = WeaknessEngine.getDrillProgressText();
     EnergyMusicPlayer.updateUI();
@@ -6320,6 +6740,9 @@ document.getElementById("btnResetCampaign").addEventListener("click", () => {
     mistakeByQ: {},
     mistakeByCat: {},
     drillMastery: {},
+    adaptiveTier: 0,
+    recentRoundScores: [],
+    recentAskedIds: [],
     evoWeapons: { marble: 1, orbs: 0, lightning: 0, missile: 0, meteor: 0, laser: 0 },
     heroBonusSpd: 0
   };
