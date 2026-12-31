@@ -4582,6 +4582,8 @@ const QuizController = {
     gameState = "quiz";
     touchFiring = false;
     mouse.down = false;
+    resetJoyVisual();
+    Object.keys(keysPressed).forEach(k => { keysPressed[k] = false; });
     touchControls.classList.add("hidden");
     bossBarWrap.classList.add("hidden");
     lobbyOverlay.classList.add("hidden");
@@ -4614,6 +4616,8 @@ const QuizController = {
     gameState = "quiz";
     touchFiring = false;
     mouse.down = false;
+    resetJoyVisual();
+    Object.keys(keysPressed).forEach(k => { keysPressed[k] = false; });
     touchControls.classList.add("hidden");
     bossBarWrap.classList.add("hidden");
     lobbyOverlay.classList.add("hidden");
@@ -4646,6 +4650,8 @@ const QuizController = {
     gameState = "quiz";
     touchFiring = false;
     mouse.down = false;
+    resetJoyVisual();
+    Object.keys(keysPressed).forEach(k => { keysPressed[k] = false; });
     touchControls.classList.add("hidden");
     bossBarWrap.classList.add("hidden");
     lobbyOverlay.classList.add("hidden");
@@ -4912,8 +4918,12 @@ const QuizController = {
       persistSave();
       EnergyMusicPlayer.setDucking(false);
       SoundFX.buy();
+      resetJoyVisual();
+      touchFiring = false;
+      mouse.down = false;
       touchControls.classList.toggle("hidden", !touchEnabled);
       gameState = "playing";
+      _renderedIdleOnce = false;
       if (player) {
         spawnFloatingText(player.x, player.y - 45, "🎉 答對過關 +2 🔑！", "#38ef7d", 22);
       }
@@ -4979,6 +4989,7 @@ const QuizController = {
     mapBadgeText.textContent = `${nextMap.icon} ${nextMap.name}`;
 
     // 解鎖下一大關新常駐進化武器（若已擁有或本關無新武器，則自動幫目前最需要強化的常駐武器免費 ＋1 級超進化！）
+    const newGun = getGunById(nextStage.gunId);
     ensureEvoWeaponsDefaults();
     let evoHeadline = `${newGun.icon} ${newGun.name}`;
     if (nextStage.unlockWeapon) {
@@ -5027,8 +5038,13 @@ const QuizController = {
     if (!EnergyMusicPlayer.userPaused) {
       EnergyMusicPlayer.playStageTrack(nextStage.stage, true);
     }
+    resetJoyVisual();
+    touchFiring = false;
+    mouse.down = false;
+    Object.keys(keysPressed).forEach(k => { keysPressed[k] = false; });
     touchControls.classList.toggle("hidden", !touchEnabled);
     gameState = "playing";
+    _renderedIdleOnce = false;
     startWave(nextStage.waveStart);
   }
 };
