@@ -2871,28 +2871,9 @@ function computeSmartAimAngle(hero, moveX, moveY) {
     return Math.atan2(closestClose.y - hero.y, closestClose.x - hero.x);
   }
 
-  // 如果是電腦滑鼠操作且沒有拖曳搖桿或按觸控開火：保留滑鼠方向，並對準心附近的怪物微幅吸附超好打！
-  if (!isTouchDevice && !joyState.active && !touchFiring) {
-    const sc = getArenaViewScale();
-    const rawAng = Math.atan2(mouse.y / sc + camera.y - hero.y, mouse.x / sc + camera.x - hero.x);
-    let assistTarget = null;
-    let bestDiff = 0.28; // 約 ±16 度內的怪物自動微調瞄準
-    for (const e of enemies) {
-      const angToE = Math.atan2(e.y - hero.y, e.x - hero.x);
-      let diff = angToE - rawAng;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      if (Math.abs(diff) < bestDiff) {
-        bestDiff = Math.abs(diff);
-        assistTarget = angToE;
-      }
-    }
-    return assistTarget !== null ? assistTarget : rawAng;
-  }
-
-  // 手機／iPad 智慧鎖定：自動瞄準畫面內最近的對手或怪物！
+  // 全裝置智慧自動鎖定：只要場上有怪物／對手，一律自動瞄準最近目標（完全免按開火鈕與免手動瞄準！）
   let bestTarget = null;
-  let bestDist = 460;
+  let bestDist = 620;
 
   if (gameMode === "vs" && rival && rival.respawnTimer <= 0) {
     const d = Math.hypot(rival.x - hero.x, rival.y - hero.y);
@@ -3025,9 +3006,11 @@ function updateGame(dt) {
   if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
 
   const { mx, my } = getLocalMoveInput();
-  const isFiringNow = mouse.down || touchFiring;
+  // 全自動預設釋放所有攻擊（不需按任何右側按鈕，只需控制移動即可！）
+  const hasAnyTarget = enemies.length > 0 || (gameMode === "vs" && rival && rival.respawnTimer <= 0);
+  const isFiringNow = hasAnyTarget || mouse.down || touchFiring;
 
-  // 若為雙人比賽的 2 號玩家（客端）：只傳送自己的操作給房主，並跟隨同步畫面
+  // 若為雙人比賽的 2 號玩家（客端）：只傳送自己的移動與自動開火狀態給房主，並跟隨同步畫面
   if (gameMode === "vs" && myRole === "p2") {
     player.angle = computeSmartAimAngle(player, mx, my);
     netSyncAccum += dt;
@@ -3039,7 +3022,7 @@ function updateGame(dt) {
           moveX: mx,
           moveY: my,
           angle: player.angle,
-          firing: isFiringNow,
+          firing: true,
           activeSlot: player.activeSlot,
           gunId: saveData.equippedGun,
           meleeId: saveData.equippedMelee,
@@ -3064,11 +3047,16 @@ function updateGame(dt) {
   player.angle = computeSmartAimAngle(player, mx, my);
   stepHeroMovement(player, mx, my, dt, map);
   if (gameMode === "solo") {
-    // 方案 A（《吸血鬼倖存者》自動開火！）：只要場上有怪就自動鎖定連發彈珠神槍；按右鍵或觸控鈕隨時發動「⚔️ 旋風斬」清身旁怪！
-    if (enemies.length > 0) performHeroAttack(player, "gun");
-    if (isFiringNow) performHeroAttack(player, "melee");
+    // 全自動預設放開所有攻擊：只要場上有怪，遠程槍＋近戰旋風斬劍氣＋全部常駐進化武器同步自動齊發，玩家只需專心移動！
+    if (enemies.length > 0) {
+      performHeroAttack(player, "gun");
+      performHeroAttack(player, "melee");
+    }
   } else {
-    if (isFiringNow) performHeroAttack(player);
+    if (isFiringNow) {
+      performHeroAttack(player, "gun");
+      performHeroAttack(player, "melee");
+    }
   }
 
   // 雙人房主同時模擬 P2（粉隊英雄）的移動與攻擊
