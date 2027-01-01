@@ -733,7 +733,6 @@ let saveData = {
   drillMastery: {},              // 恩恩實戰錯題庫攻克紀錄（每題一次答對累積滿 2 次即標記已攻克！）
   adaptiveTier: 0,               // 動態難度檔位（0=正常暖身、1=輕度延伸、2=進階延伸、3=高階挑戰；目標維持每輪首答 3～4 題）
   recentRoundScores: [],         // 紀錄最近 6 輪 5 題測驗的「首次答對題數」（0～5），作為動態升／降檔依據
-  waveMiniBuffer: [],            // 累積每小關單題測驗的首答結果（滿 5 題自動併入 recentRoundScores 調整難度！）
   recentAskedIds: [],            // 紀錄最近出過的題目 ID（最多 25 題），確保同題型延伸換新內容不重覆
   // 《吸血鬼倖存者》式 6 把常駐進化武器等級（0 = 未解鎖，1 以上同時並存自動齊發並持續進化！）
   evoWeapons: { marble: 1, orbs: 0, lightning: 0, missile: 0, meteor: 0, laser: 0 },
@@ -944,7 +943,6 @@ function loadSave() {
       if (!saveData.drillMastery || typeof saveData.drillMastery !== "object") saveData.drillMastery = {};
       if (typeof saveData.adaptiveTier !== "number" || saveData.adaptiveTier < 0 || saveData.adaptiveTier > 3) saveData.adaptiveTier = 0;
       if (!Array.isArray(saveData.recentRoundScores)) saveData.recentRoundScores = [];
-      if (!Array.isArray(saveData.waveMiniBuffer)) saveData.waveMiniBuffer = [];
       if (!Array.isArray(saveData.recentAskedIds)) saveData.recentAskedIds = [];
       if (typeof saveData.heroBonusSpd !== "number") saveData.heroBonusSpd = 0;
       ensureEvoWeaponsDefaults();
@@ -3110,13 +3108,13 @@ function updateGame(dt) {
       SoundFX.buy();
       player.hp = Math.min(player.maxHp, player.hp + 45);
       if (wave % 5 === 0) {
-        // 每過 5 關立刻跳出 5 題國／英／數大挑戰，全部答對才解鎖下 5 關＋進化酷炫神槍＋換新歌！
+        // 每打完 5 關大魔王，集中跳出 5 題國／英／數＋弱點複習大挑戰，全部答對才解鎖下 5 關＋進化酷炫神槍＋換新歌！
         QuizController.start(stageCfg.stage, false);
         return;
       } else {
-        // 每一小關（第 1～4 關）過關立刻跳出 1 題國／英／數選擇題，答對過關進下一關（答錯強制換位複習！）
-        QuizController.startSingleWave(wave);
-        return;
+        // 第 1～4 小關不插播任何單題複習，直接回血並無縫進入下一關，保持滿分割草爽感！
+        spawnFloatingText(player.x, player.y - 45, "🎉 過關回血 +45 ❤️！", "#38ef7d", 22);
+        startWave(wave + 1);
       }
     }
   }
@@ -3721,90 +3719,6 @@ const WeaknessEngine = {
 
     saveData.adaptiveTier = tier;
     persistSave();
-  },
-
-  // 記錄每一小關（1 題模式）的作答紀錄：寫入防重覆清單，並每集滿 5 小關自動併入動態答對率評估！
-  recordSingleWaveQuestion(firstTryRight, q) {
-    if (!Array.isArray(saveData.recentAskedIds)) saveData.recentAskedIds = [];
-    if (!Array.isArray(saveData.waveMiniBuffer)) saveData.waveMiniBuffer = [];
-    const qid = q && (q.originId || q.id);
-    if (qid && !String(qid).startsWith("twin_")) {
-      saveData.recentAskedIds = saveData.recentAskedIds.filter(id => id !== qid);
-      saveData.recentAskedIds.push(qid);
-      if (saveData.recentAskedIds.length > 25) {
-        saveData.recentAskedIds = saveData.recentAskedIds.slice(-25);
-      }
-    }
-    saveData.waveMiniBuffer.push(firstTryRight ? 1 : 0);
-    if (saveData.waveMiniBuffer.length >= 5) {
-      const sum5 = saveData.waveMiniBuffer.slice(0, 5).reduce((a, b) => a + b, 0);
-      saveData.waveMiniBuffer = saveData.waveMiniBuffer.slice(5);
-      this.recordRoundPerformance(sum5, []);
-    } else {
-      persistSave();
-    }
-  },
-
-  // 為每一小關（第 1～4、6～9…關）挑選 1 題國語／數學／英語選擇題（自動依動態難度輪換新內容不重覆！）
-  buildSingleWaveQuestion(waveNum) {
-    const tier = Math.max(0, Math.min(3, Number(saveData.adaptiveTier) || 0));
-    const recentSet = new Set(saveData.recentAskedIds || []);
-    const mistakes = saveData.mistakeByQ || {};
-    const waveInStage = ((Math.max(1, waveNum) - 1) % 5) + 1; // 1, 2, 3, 4
-
-    // 依小關順序輪流覆蓋三大科，讓 1～4 關國、數、英均衡練到！
-    // 第 1 關：數學（時鐘／加減／數序）；第 2 關：國語（聽寫詞語／注音）；第 3 關：英語；第 4 關：國語考卷觀念或最弱題型
-    const slotCatPools = {
-      1: ["math_clock", "math_add", "math_sub", "math_num30"],
-      2: ["zh_char", "zh_zhuyin"],
-      3: ["en_vocab"],
-      4: ["zh_exam", "zh_char", "math_clock", "en_vocab"]
-    };
-    const catPool = slotCatPools[waveInStage] || ["zh_char", "math_clock", "en_vocab"];
-    let targetCat = catPool[Math.floor(Math.random() * catPool.length)];
-
-    // 第 4 小關若有歷史弱點分類，優先對準最常錯的那一類！
-    if (waveInStage === 4) {
-      const topWeak = Object.entries(saveData.mistakeByCat || {})
-        .filter(([, cnt]) => cnt > 0)
-        .sort((a, b) => b[1] - a[1])[0];
-      if (topWeak && Math.random() < 0.65) {
-        targetCat = topWeak[0];
-      }
-    }
-
-    // 1. 優先檢查有沒有「同題型曾答錯且近期沒剛出過」的錯題先複習
-    const allQs = this.getAllQuestions();
-    const comeback = allQs.find(q => this.classify(q) === targetCat && (mistakes[q.id] || 0) > 0 && !recentSet.has(q.id));
-    if (comeback) {
-      return {
-        ...this.shuffleOptions(comeback),
-        originId: comeback.id,
-        cat: targetCat,
-        tag: "🔥 錯題特訓",
-        isReinforce: true
-      };
-    }
-
-    // 2. 若動態檔位 >= 1（答對率高）或 55% 機率：直接抽一題「同題型全新延伸類似題」！
-    if (tier >= 1 || Math.random() < 0.55) {
-      const simQ = this.pickSimilarNewQuestion(targetCat, new Set(), Math.max(1, tier));
-      if (simQ) return simQ;
-    }
-
-    // 3. 否則從實戰錯題庫／全題庫抽同題型且近期未出過的題目
-    const freshSameCat = allQs.filter(q => this.classify(q) === targetCat && !recentSet.has(q.id));
-    const pool = freshSameCat.length > 0 ? freshSameCat : allQs.filter(q => this.classify(q) === targetCat);
-    if (pool.length > 0) {
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      return {
-        ...this.shuffleOptions(pick),
-        originId: pick.id,
-        cat: targetCat,
-        isReinforce: String(pick.id).startsWith("d_") || String(pick.id).startsWith("sim_")
-      };
-    }
-    return this.buildAdaptiveSet(getStageByWave(waveNum).stage)[0];
   },
 
   // 依照指定題型 cat 挑選一題「全新不同內容的類似延伸題」（依動態檔位 tier 調整深度！）
@@ -4493,17 +4407,15 @@ const WeaknessEngine = {
   }
 };
 
-// -------------------- 15.8 每 5 關 5 題全對通關＋進化神槍控制器（含「⚡ 密碼特訓」與 SVG 時鐘圖解） --------------------
+// -------------------- 15.8 每 5 關 5 題全對通關＋進化神槍控制器（所有複習題皆集中於此，戰鬥中途絕不穿插打斷！） --------------------
 const QuizController = {
   stageNum: 1,
-  completedWave: 1,
   previewMode: false,
   drillMode: false,
-  waveQuizMode: false,          // true 代表「每過 1 小關」的單題國／英／數過關挑戰！
   questions: [],
   queue: [],
   missedSet: new Set(),
-  firstPassWrongSet: new Set(), // 紀錄本輪第一趟裡曾經答錯的題號，用來計算「首次答對率」做動態調難！
+  firstPassWrongSet: new Set(), // 紀錄本輪第一趟 5 題裡曾經答錯的題號，用來計算「首次答對率」做動態調難！
   recordedWrongInPass: new Set(),
   masteredSet: new Set(),
   isReviewPass: false,
@@ -4557,7 +4469,6 @@ const QuizController = {
     this.stageNum = getStageByWave(saveData.campaignWave).stage;
     this.previewMode = false;
     this.drillMode = true;
-    this.waveQuizMode = false;
     this.questions = WeaknessEngine.buildDrillSet(5);
     this.queue = [0, 1, 2, 3, 4];
     this.missedSet = new Set();
@@ -4584,48 +4495,12 @@ const QuizController = {
     this.renderCurrent();
   },
 
-  // 啟動每一小關（第 1～4、6～9…關）的 1 題國／英／數選擇題（答對就過關進下一關，答錯強制換位複習！）
-  startSingleWave(waveNum) {
-    const cfg = getStageByWave(waveNum);
-    this.stageNum = cfg.stage;
-    this.completedWave = waveNum;
-    this.previewMode = false;
-    this.drillMode = false;
-    this.waveQuizMode = true;
-    this.questions = [WeaknessEngine.buildSingleWaveQuestion(waveNum)];
-    this.queue = [0];
-    this.missedSet = new Set();
-    this.firstPassWrongSet = new Set();
-    this.recordedWrongInPass = new Set();
-    this.masteredSet = new Set();
-    this.isReviewPass = false;
-    this.locked = false;
-
-    gameState = "quiz";
-    touchFiring = false;
-    mouse.down = false;
-    resetJoyVisual();
-    Object.keys(keysPressed).forEach(k => { keysPressed[k] = false; });
-    touchControls.classList.add("hidden");
-    bossBarWrap.classList.add("hidden");
-    lobbyOverlay.classList.add("hidden");
-    parentOverlay.classList.add("hidden");
-
-    // 答題時自動暫停背景音樂，讓恩恩專心看題與聽朗讀！
-    EnergyMusicPlayer.setDucking(true);
-    SoundFX.buy();
-
-    quizOverlay.classList.remove("hidden");
-    this.renderCurrent();
-  },
-
-  // 啟動指定大關的 5 題闖關挑戰（自動結合恩恩常錯弱點智慧組題！）
+  // 啟動指定大關的 5 題闖關挑戰（所有常錯複習題與弱點延伸題皆集中於這 5 題內一次練習！）
   start(stageNum, previewMode = false) {
     const cfg = CAMPAIGN_STAGES[Math.max(0, Math.min(CAMPAIGN_STAGES.length - 1, stageNum - 1))];
     this.stageNum = cfg.stage;
     this.previewMode = previewMode;
     this.drillMode = false;
-    this.waveQuizMode = false;
     this.questions = previewMode ? cfg.questions.map(q => ({ ...WeaknessEngine.shuffleOptions(q) })) : WeaknessEngine.buildAdaptiveSet(cfg.stage);
     this.queue = [0, 1, 2, 3, 4];
     this.missedSet = new Set();
@@ -4695,24 +4570,20 @@ const QuizController = {
     const titleEl = document.getElementById("quizStageTitle");
     titleEl.innerHTML = toZhuyinHTML(this.previewMode
       ? `🧪 預覽｜第 ${this.stageNum} 大關`
-      : (this.waveQuizMode
-        ? (this.isReviewPass ? `💪 第 ${this.completedWave} 關再確認！` : `⚡ 第 ${this.completedWave} 關過關題`)
-        : (this.drillMode
-          ? (this.isReviewPass ? "💪 特訓再確認！" : `⚡ 密碼特訓（${this.masteredSet.size}/${total}）`)
-          : (this.isReviewPass ? "💪 再確認一次！" : `⚡ 第 ${this.stageNum} 大關密碼（${this.masteredSet.size}/${total}）`))));
+      : (this.drillMode
+        ? (this.isReviewPass ? "💪 特訓再確認！" : `⚡ 密碼特訓（${this.masteredSet.size}/${total}）`)
+        : (this.isReviewPass ? "💪 再確認一次！" : `⚡ 第 ${this.stageNum} 大關密碼（${this.masteredSet.size}/${total}）`)));
 
     const subIcon = q.subject === "數學" ? "📐" : (q.subject === "國語" ? "📖" : "🔤");
     setZyText("quizSubjectBadge", `${subIcon} ${q.subject}`);
     setZyText("quizUnitTag", q.tag);
 
-    // 底部提示語依模式切換（小關強調答對進下一關、特訓強調賺金鑰匙、每 5 關大關強調進化神槍！）
+    // 底部提示語依模式切換（特訓強調賺金鑰匙、每 5 關大關強調進化神槍！）
     const footerNote = document.querySelector(".quiz-footer-note");
     if (footerNote) {
-      footerNote.innerHTML = toZhuyinHTML(this.waveQuizMode
-        ? "⚡ 答對立刻進下一關＋送 2 把金鑰匙！"
-        : (this.drillMode
-          ? "🔑 全對立刻拿 +8 把金鑰匙！"
-          : "⚡ 全對就進化神槍＋換新歌！"));
+      footerNote.innerHTML = toZhuyinHTML(this.drillMode
+        ? "🔑 全對立刻拿 +8 把金鑰匙！"
+        : "⚡ 全對就進化神槍＋換新歌！");
     }
 
     // 數學時鐘題自動顯示可愛 SVG 類比時鐘圖示！
@@ -4853,9 +4724,7 @@ const QuizController = {
             this.queue = remaining;
             this.renderCurrent();
             const fb2 = document.getElementById("quizFeedbackBox");
-            fb2.innerHTML = toZhuyinHTML(this.waveQuizMode
-              ? "💪 換個位置再確認一次就過關！"
-              : `💪 再答對 ${remaining.length} 題就全過關拿神槍！`);
+            fb2.innerHTML = toZhuyinHTML(`💪 再答對 ${remaining.length} 題就全過關拿神槍！`);
             fb2.className = "quiz-feedback-box hint";
           } else {
             this.finishStageQuiz();
@@ -4891,32 +4760,6 @@ const QuizController = {
       EnergyMusicPlayer.setDucking(false);
       backToLobby();
       showBanner("✅ 家長預覽完成！5 題測驗流程正常！", 2.4);
-      return;
-    }
-
-    // 每一小關（1 題模式）答對過關：獎勵 +2 把金鑰匙＋15 經驗值，直接無縫恢復音樂進入下一關！
-    if (this.waveQuizMode) {
-      this.waveQuizMode = false;
-      const firstTryRight = this.firstPassWrongSet.size === 0;
-      WeaknessEngine.recordSingleWaveQuestion(firstTryRight, this.questions[0]);
-      saveData.keys += 2;
-      sessionKeys += 2;
-      const nextWave = Math.min(50, this.completedWave + 1);
-      saveData.campaignWave = nextWave;
-      persistSave();
-      EnergyMusicPlayer.setDucking(false);
-      SoundFX.buy();
-      resetJoyVisual();
-      touchFiring = false;
-      mouse.down = false;
-      touchControls.classList.toggle("hidden", !touchEnabled);
-      gameState = "playing";
-      _renderedIdleOnce = false;
-      if (player) {
-        spawnFloatingText(player.x, player.y - 45, "🎉 答對過關 +2 🔑！", "#38ef7d", 22);
-      }
-      startWave(nextWave);
-      gainXp(15);
       return;
     }
 
@@ -6829,7 +6672,6 @@ document.getElementById("btnResetCampaign").addEventListener("click", () => {
     drillMastery: {},
     adaptiveTier: 0,
     recentRoundScores: [],
-    waveMiniBuffer: [],
     recentAskedIds: [],
     evoWeapons: { marble: 1, orbs: 0, lightning: 0, missile: 0, meteor: 0, laser: 0 },
     heroBonusSpd: 0
